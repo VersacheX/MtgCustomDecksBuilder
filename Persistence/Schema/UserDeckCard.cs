@@ -8,6 +8,7 @@ namespace Persistence.Schema
         public int UserDeckCardPk { get; set; }
         public int? UserDeckFk { get; set; }
         public int? MtgCardFk { get; set; }
+        public int? ScryfallCardFk { get; set; }
         public int DeckLocationFk { get; set; }
         public bool? IsCommander { get; set; }
         public bool? IsCompanion { get; set; }
