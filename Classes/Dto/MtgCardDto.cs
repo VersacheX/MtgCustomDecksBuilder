@@ -174,13 +174,13 @@ namespace BObj.Dto
                 SetName = card.SetName,
                 Source = null,
                 Starter = null,
-                SubTypes = card.TypeLine?.IndexOf("-") > 0 ? string.Join(",", card.TypeLine.Substring(card.TypeLine.IndexOf("-")).Trim().Split(' ')) : null,
+                SubTypes = card.TypeLine?.IndexOf("—") > 0 ? string.Join(",", card.TypeLine.Substring(card.TypeLine.IndexOf("—")+1).Trim().Split(' ')) : null,
                 SuperTypes = GetScryfallCardSuperTypes(card),
                 Text = card.OracleText,
                 Timeshifted = null,
                 Toughness = null,
-                Type = GetScryfallCardType(card, false),
-                Types = GetScryfallCardType(card, true),
+                Type = card.TypeLine,
+                Types = GetScryfallCardTypes(card),
                 Watermark = null,
                 MtgCardId = card.Id,
                 OracleID = card.OracleId,
@@ -193,14 +193,14 @@ namespace BObj.Dto
             };
         }
 
-        private static string GetScryfallCardType(ScryfallCard card, bool asList)
+        private static string GetScryfallCardTypes(ScryfallCard card)
         {
             if (string.IsNullOrWhiteSpace(card.TypeLine))
                 return string.Empty;
 
             // Get the first part before the dash (supertypes + types)
-            string firstPart = card.TypeLine.Contains("-")
-                ? card.TypeLine.Substring(0, card.TypeLine.IndexOf("-")).Trim()
+            string firstPart = card.TypeLine.Contains("—")
+                ? card.TypeLine.Substring(0, card.TypeLine.IndexOf("—")).Trim()
                 : card.TypeLine.Trim();
 
             // Split into words and remove any that are in MtgCardSuperTypes
@@ -209,7 +209,7 @@ namespace BObj.Dto
                 .ToList();
 
             // Join remaining words as the type
-            return string.Join(asList ? ",": " ", typeWords);
+            return string.Join(",", typeWords);
         }
 
         private static string GetScryfallCardSuperTypes(ScryfallCard card)
@@ -218,8 +218,8 @@ namespace BObj.Dto
                 return string.Empty;
 
             // Get the first part before the dash (supertypes + types)
-            string firstPart = card.TypeLine.Contains("-")
-                ? card.TypeLine.Substring(0, card.TypeLine.IndexOf("-")).Trim()
+            string firstPart = card.TypeLine.Contains("—")
+                ? card.TypeLine.Substring(0, card.TypeLine.IndexOf("—")).Trim()
                 : card.TypeLine.Trim();
 
             // Split into words and keep only those that are in MtgCardSuperTypes
