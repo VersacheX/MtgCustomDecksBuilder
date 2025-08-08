@@ -70,6 +70,7 @@ namespace Persistence.Schema
         public bool? Booster { get; set; }
         public bool? StorySpotlight { get; set; }
 
+        public virtual UserDeckCard? UserDeckCard { get; set; }
         public virtual ICollection<ScryfallCardImageUri> ScryfallCardImageUris { get; set; }
         public virtual ICollection<ScryfallCardLegality> ScryfallCardLegalities { get; set; }
         public virtual ICollection<ScryfallCardPrice> ScryfallCardPrices { get; set; }

@@ -133,21 +133,22 @@ namespace MtgCustomDecksBuilder.Server.Controllers
             UserDeckDto userDeck = UserDeckDto.FromEntity(deck);
 
             // Retrieve cached data
-            if (!_cache.TryGetValue("MtgCardsCache", out List<MtgCard> cachedMtgCards))
-            {
-                return BadRequest("Cache not found");
-            }
+            //if (!_cache.TryGetValue("MtgCardsCache", out List<MtgCard> cachedMtgCards))
+            //{
+            //    return BadRequest("Cache not found");
+            //}
 
-            List<MtgCardDto>? deckList = cachedMtgCards
-                                .Where(card => deck.UserDeckCards.Any(dc => dc.MtgCardFk == card.MtgCardPk))
-                                .Select(x=> MtgCardDto.FromEntity(x, _cache))
-                                .ToList();
+            //List<MtgCardDto>? deckList = cachedMtgCards
+            //                    .Where(card => deck.UserDeckCards.Any(dc => dc.MtgCardFk == card.MtgCardPk))
+            //                    .Select(x => MtgCardDto.FromEntity(x, _cache))
+            //                    .ToList();
 
             if (!_cache.TryGetValue("ScryfallCardsCache", out List<ScryfallCard> cachedScryfallCards))
             {
                 return BadRequest("Cache not found");
             }
-            List<MtgCardDto>? scryfallMadeDeckList = cachedScryfallCards
+
+            List<MtgCardDto>? deckList = cachedScryfallCards
                                 .Where(card => deck.UserDeckCards.Any(dc => dc.ScryfallCardFk == card.ScryfallCardPk))
                                 .Select(x => MtgCardDto.FromScryfallEntity(x))
                                 .ToList();

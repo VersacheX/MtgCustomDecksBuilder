@@ -1,0 +1,28 @@
+using Microsoft.EntityFrameworkCore;
+using Persistence.Schema;
+using ScryfallCrawlService; 
+
+var builder = Host.CreateApplicationBuilder(args);
+
+// Register EF Core DbContext
+builder.Services.AddDbContext<MtgCustomDecksBuilderContext>(options =>
+{
+    options.UseSqlServer("Data Source=DESKTOP-3K6IPDC;Initial Catalog=MtgCustomDecksBuilder;Integrated Security=True;Trust Server Certificate=True");
+#if DEBUG
+    //options.EnableSensitiveDataLogging();
+    //options.EnableDetailedErrors();
+#endif
+});
+
+// Register HttpClientFactory
+builder.Services.AddHttpClient();
+
+
+// Register in-memory cache
+builder.Services.AddMemoryCache();
+
+// Register your worker
+builder.Services.AddHostedService<Worker>();
+
+var host = builder.Build();
+host.Run();
