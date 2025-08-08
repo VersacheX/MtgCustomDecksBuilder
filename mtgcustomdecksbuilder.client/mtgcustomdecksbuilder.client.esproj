@@ -9,5 +9,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Folder Include="src\app\_pipes\" />
+    <Folder Include="src\__tests__\" />
   </ItemGroup>
 </Project>

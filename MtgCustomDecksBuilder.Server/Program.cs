@@ -177,6 +177,15 @@ using (var scope = app.Services.CreateScope())
 
     cache.Set("MtgCardsCache", mtgCards);
 
+    var scryfallCards = masterContext.ScryfallCards
+        .Include(c => c.ScryfallCardImageUris)
+        .Include(c => c.ScryfallCardLegalities)
+        .Include(c => c.ScryfallCardPurchaseUris)
+        .Include(c => c.ScryfallCardRelatedUris)
+        .ToList();
+
+    cache.Set("ScryfallCardsCache", scryfallCards);
+
     var imageProcessor = scope.ServiceProvider.GetRequiredService<ImageProcessor>();
     //START THIS WITH CORRECT DIMENSIONS
     //imageProcessor.ProcessImages();
