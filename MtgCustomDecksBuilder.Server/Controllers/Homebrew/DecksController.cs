@@ -39,7 +39,7 @@ namespace MtgCustomDecksBuilder.Server.Controllers
         public async Task<IActionResult> GetDeckImagesZip(int id)
         {
             // Retrieve the deck from the database
-            UserDeck deck = await _masterContext.UserDecks
+            UserDeck? deck = await _masterContext.UserDecks
                                         .Include(deck => deck.UserDeckCards)
                                         .FirstOrDefaultAsync(x => x.UserDeckPk == id);
 
@@ -122,7 +122,7 @@ namespace MtgCustomDecksBuilder.Server.Controllers
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {
-            UserDeck deck = await _masterContext.UserDecks
+            UserDeck? deck = await _masterContext.UserDecks
                                     .Include(deck=>deck.UserDeckCards).FirstOrDefaultAsync(x => x.UserDeckPk == id);
 
             if (deck == null)
@@ -141,6 +141,15 @@ namespace MtgCustomDecksBuilder.Server.Controllers
             List<MtgCardDto>? deckList = cachedMtgCards
                                 .Where(card => deck.UserDeckCards.Any(dc => dc.MtgCardFk == card.MtgCardPk))
                                 .Select(x=> MtgCardDto.FromEntity(x, _cache))
+                                .ToList();
+
+            if (!_cache.TryGetValue("ScryfallCardsCache", out List<ScryfallCard> cachedScryfallCards))
+            {
+                return BadRequest("Cache not found");
+            }
+            List<MtgCardDto>? scryfallMadeDeckList = cachedScryfallCards
+                                .Where(card => deck.UserDeckCards.Any(dc => dc.ScryfallCardFk == card.ScryfallCardPk))
+                                .Select(x => MtgCardDto.FromScryfallEntity(x))
                                 .ToList();
 
             List<int?> commanderIds = new List<int?>();
@@ -163,7 +172,7 @@ namespace MtgCustomDecksBuilder.Server.Controllers
 
             if(deck.DeckRuleCriteriaFk != null)
             {
-                DeckRuleCriterion criteron = _masterContext.DeckRuleCriteria
+                DeckRuleCriterion? criteron = _masterContext.DeckRuleCriteria
                     .Include(x => x.GameFormatFkNavigation)
                     .Include(x => x.MtgFormatFkNavigation)
                     .Include(x => x.DeckRuleCriteriaAllowedSets)
