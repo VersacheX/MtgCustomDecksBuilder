@@ -86,6 +86,11 @@ namespace Persistence.Schema
                     .WithMany(p => p.DeckRuleCriteriaAllowedSets)
                     .HasForeignKey(d => d.MtgSetFk)
                     .HasConstraintName("FK_DeckRuleCriteriaAllowedSet_MtgSet");
+
+                entity.HasOne(d => d.ScryfallMtgSet)
+                    .WithMany(p => p.DeckRuleCriteriaAllowedSets)
+                    .HasForeignKey(d => d.ScryfallMtgSetId)
+                    .HasConstraintName("FK_DeckRuleCriteriaAllowedSet_ScryfallMtgSet");
             });
 
             modelBuilder.Entity<DeckRuleCriteriaSetType>(entity =>

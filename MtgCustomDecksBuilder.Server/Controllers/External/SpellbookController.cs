@@ -71,18 +71,29 @@ namespace MtgCustomDecksBuilder.Server.Controllers
                             .ToList();
 
                     // Retrieve cached data
-                    if (!_cache.TryGetValue("MtgCardsCache", out List<MtgCard> cachedMtgCards))
+                    //if (!_cache.TryGetValue("MtgCardsCache", out List<MtgCard> cachedMtgCards))
+                    //{
+                    //    return BadRequest("Cache not found");
+                    //}
+
+                    //if (!_cache.TryGetValue("ScryfallCardsCache", out List<ScryfallCard> cachedMtgCards))
+                    //{
+                    //    return BadRequest("Cache not found");
+                    //}
+
+                    if (!_cache.TryGetValue("MtgCardDtosCache", out List<MtgCardDto> cachedMtgCards))
                     {
-                        return BadRequest("Cache not found");
+                        throw new Exception("Cards not in cache!");
                     }
 
+                    string lang = "en";
                     resultList = includedList.Select(include => new ComboDto
                                             {
                                                 IncludeId = include.Id,
                                                 Cards = cachedMtgCards
-                                                    .Where(card => include.Uses.Any(use => use.Card.Name == card.Name))
+                                                    .Where(card => card.Lang.ToLower() == lang && include.Uses.Any(use => use.Card.Name == card.Name))
                                                     .GroupBy(card => card.Name)
-                                                    .Select(group => MtgCardDto.FromEntity(group.First(), _cache))
+                                                    .Select(group => group.First())
                                                     .ToList()
                                             }).OrderBy(combo => combo.Cards.Count)
                                             .ToList();
@@ -139,17 +150,29 @@ namespace MtgCustomDecksBuilder.Server.Controllers
                         .ToList();
 
                     // Retrieve cached data
-                    if (!_cache.TryGetValue("MtgCardsCache", out List<MtgCard> cachedMtgCards))
+                    //if (!_cache.TryGetValue("MtgCardsCache", out List<MtgCard> cachedMtgCards))
+                    //{
+                    //    return BadRequest("Cache not found");
+                    //}
+
+                    //if (!_cache.TryGetValue("ScryfallCardsCache", out List<ScryfallCard> cachedMtgCards))
+                    //{
+                    //    return BadRequest("Cache not found");
+                    //}
+
+                    if (!_cache.TryGetValue("MtgCardDtosCache", out List<MtgCardDto> cachedMtgCards))
                     {
-                        return BadRequest("Cache not found");
+                        throw new Exception("Cards not in cache!");
                     }
+
+                    string lang = "en";
 
                     /////////////////////////////////////////////////////////////////////////////
                     // Step 2: Perform the complex filtering in-memory
                     var distinctMtgCards = cachedMtgCards
-                        .Where(card => almostIncludedCardNames.Contains(card.Name))
+                        .Where(card => card.Lang.ToLower() == lang && almostIncludedCardNames.Contains(card.Name))
                         .GroupBy(card => card.Name)
-                        .Select(group => MtgCardDto.FromEntity(group.First(), _cache))
+                        .Select(group => group.First())
                         .ToList();
 
 
@@ -160,7 +183,7 @@ namespace MtgCustomDecksBuilder.Server.Controllers
 
                     if (criteria.Homebrew != null)
                         legalCards = legalCards
-                            .Where(criteria.Homebrew.IsCardLegal)
+                            .Where(card =>criteria.Homebrew.IsCardLegal(card, _cache))
                             .ToList();
 
                     legalCards.AddRange(criteria.MtgCards);

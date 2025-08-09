@@ -138,10 +138,20 @@ namespace Bobj
 
         private static EdhrecDto PopulateMtgCardLists(EdhrecDto dto, IMemoryCache cache, HomebrewDto homebrew, List<string> almostIncludedCardNames, string[] cardsAlreadyInDeck)
         {
-            dto.MtgCardGroupLists = new Dictionary<string, List<MtgCard>>();
+            dto.MtgCardGroupLists = new Dictionary<string, List<MtgCardDto>>();
 
             // Retrieve cached data
-            if (!cache.TryGetValue("MtgCardsCache", out List<MtgCard> cachedMtgCards))
+            //if (!cache.TryGetValue("MtgCardsCache", out List<MtgCard> cachedMtgCards))
+            //{
+            //    throw new Exception("Cards not in cache!");
+            //}
+
+            //if (!cache.TryGetValue("ScryfallCardsCache", out List<ScryfallCard> cachedMtgCards))
+            //{
+            //    throw new Exception("Cards not in cache!");
+            //}
+
+            if (!cache.TryGetValue("MtgCardDtosCache", out List<MtgCardDto> cachedMtgCards))
             {
                 throw new Exception("Cards not in cache!");
             }
@@ -151,13 +161,14 @@ namespace Bobj
 
             foreach (var group in dto.EdhrecCardGroupLists)
             {
+                string lang = "en";
                 var mtgCardList = cachedMtgCards
-                    .Where(card => group.Value.Contains(card.Name) && almostIncludedCardNames.Contains(card.Name))
+                    .Where(card => card.Lang.ToLower() == lang && group.Value.Contains(card.Name) && almostIncludedCardNames.Contains(card.Name))
                     .GroupBy(card => card.Name)
                     .Select(group => group.First())
                     .AsEnumerable() // Make the collection enumerable
                     .Where(card => !cardsAlreadyInDeck.Contains(card.Name)) // Filter out cards already in deck
-                    .Where(card => IsCardLegal(card, homebrew)) // Apply IsCardLegal filter
+                    .Where(card => homebrew.IsCardLegal(card, cache)) // Apply IsCardLegal filter
                     .ToList();
 
                 dto.MtgCardGroupLists[group.Key] = mtgCardList;
@@ -166,18 +177,18 @@ namespace Bobj
             return dto;
         }
 
-        private static bool IsCardLegal(MtgCard card, DeckRuleCriterion homebrew)
-        {
-            if (homebrew == null)
-            {
-                return true;
-            }
+        //private static bool IsCardLegal(MtgCard card, DeckRuleCriterion homebrew)
+        //{
+        //    if (homebrew == null)
+        //    {
+        //        return true;
+        //    }
 
-            var homebrewDto = HomebrewDto.FromEntity(homebrew);
-            return homebrewDto.IsCardLegal(card);
-        }
+        //    var homebrewDto = HomebrewDto.FromEntity(homebrew);
+        //    return homebrewDto.IsCardLegal(card);
+        //}
 
-        private static bool IsCardLegal(MtgCard card, HomebrewDto homebrew)
+        private static bool IsCardLegal(MtgCard card, HomebrewDto homebrew, IMemoryCache cache)
         {
             if (homebrew == null)
             {
@@ -185,7 +196,7 @@ namespace Bobj
             }
 
             //var homebrewDto = HomebrewDto.FromEntity(homebrew);
-            return homebrew.IsCardLegal(card);
+            return homebrew.IsCardLegal(card, cache);
         }
 
         private static EdhrecDto InitializeEdhrecDto()

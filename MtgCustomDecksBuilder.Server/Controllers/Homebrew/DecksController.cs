@@ -51,17 +51,28 @@ namespace MtgCustomDecksBuilder.Server.Controllers
             UserDeckDto userDeck = UserDeckDto.FromEntity(deck);
 
             // Retrieve cached data
-            if (!_cache.TryGetValue("MtgCardsCache", out List<MtgCard> cachedMtgCards))
+            //if (!_cache.TryGetValue("MtgCardsCache", out List<MtgCard> cachedMtgCards))
+            //{
+            //    return BadRequest("Cache not found");
+            //}
+
+            //if (!_cache.TryGetValue("ScryfallCardsCache", out List<ScryfallCard> cachedMtgCards))
+            //{
+            //    return BadRequest("Cache not found");
+            //}
+
+            if (!_cache.TryGetValue("MtgCardDtosCache", out List<MtgCardDto> cachedMtgCards))
             {
-                return BadRequest("Cache not found");
+                throw new Exception("Cards not in cache!");
             }
+            string lang = "en";
 
             List<MtgCardDto> deckList = deck.UserDeckCards
                     .Join(
                         cachedMtgCards,
-                        userDeckCard => userDeckCard.MtgCardFk,
-                        cachedCard => cachedCard.MtgCardPk,
-                        (userDeckCard, cachedCard) => MtgCardDto.FromEntity(cachedCard, _cache)
+                        userDeckCard => userDeckCard.ScryfallCardFk,
+                        cachedCard => cachedCard.ScryfallCardFk,
+                        (userDeckCard, cachedCard) => cachedCard
                     )
                     .ToList();
 
@@ -143,32 +154,34 @@ namespace MtgCustomDecksBuilder.Server.Controllers
             //                    .Select(x => MtgCardDto.FromEntity(x, _cache))
             //                    .ToList();
 
-            if (!_cache.TryGetValue("ScryfallCardsCache", out List<ScryfallCard> cachedScryfallCards))
+            if (!_cache.TryGetValue("MtgCardDtosCache", out List<MtgCardDto> cachedDtoCards))
             {
                 return BadRequest("Cache not found");
             }
 
-            List<MtgCardDto>? deckList = cachedScryfallCards
-                                .Where(card => deck.UserDeckCards.Any(dc => dc.ScryfallCardFk == card.ScryfallCardPk))
-                                .Select(x => MtgCardDto.FromScryfallEntity(x))
-                                .ToList();
+            List<MtgCardDto>? deckList = cachedDtoCards.Where(card => deck.UserDeckCards.Any(dc => card.ScryfallCardFk == dc.ScryfallCardFk)).ToList();              
+                
+                //cachedScryfallCards
+                //                .Where(card => deck.UserDeckCards.Any(dc => dc.ScryfallCardFk == card.ScryfallCardPk))
+                //                .Select(x => MtgCardDto.FromScryfallEntity(x, _cache))
+                //                .ToList();
 
             List<int?> commanderIds = new List<int?>();
-            commanderIds = deck.UserDeckCards.Where(x => x.IsCommander == true).Select(x=>x.MtgCardFk).ToList();
+            commanderIds = deck.UserDeckCards.Where(x => x.IsCommander == true).Select(x=>x.ScryfallCardFk).ToList();
 
-            int? companionId = deck.UserDeckCards.FirstOrDefault(x => x.IsCompanion == true)?.MtgCardFk;
+            int? companionId = deck.UserDeckCards.FirstOrDefault(x => x.IsCompanion == true)?.ScryfallCardFk;
 
             MtgCardDto?[] commanders = new MtgCardDto?[2] { null, null };
             MtgCardDto? companion = null;
 
             if(companionId > 0)
             {
-                companion = deckList.FirstOrDefault(x => x.Id == companionId);
+                companion = deckList.FirstOrDefault(x => x.ScryfallCardFk == companionId);
             }
 
             for(int i = 0; i < commanderIds.Count; i++)
             {
-                commanders[i] = deckList.FirstOrDefault(x => x.Id == commanderIds[i]);
+                commanders[i] = deckList.FirstOrDefault(x => x.ScryfallCardFk == commanderIds[i]);
             }
 
             if(deck.DeckRuleCriteriaFk != null)
@@ -177,7 +190,8 @@ namespace MtgCustomDecksBuilder.Server.Controllers
                     .Include(x => x.GameFormatFkNavigation)
                     .Include(x => x.MtgFormatFkNavigation)
                     .Include(x => x.DeckRuleCriteriaAllowedSets)
-                        .ThenInclude(x => x.MtgSetFkNavigation)
+                        .ThenInclude(x=>x.ScryfallMtgSet)
+                        //.ThenInclude(x => x.MtgSetFkNavigation)
                     .Include(x => x.DeckRuleCriteriaSetTypes)
                         .ThenInclude(x => x.SetTypeFkNavigation)
                     .FirstOrDefault(x => x.DeckRuleCriterionPk == deck.DeckRuleCriteriaFk);
@@ -245,29 +259,33 @@ namespace MtgCustomDecksBuilder.Server.Controllers
                     try
                     {
                         // Retrieve cached data
-                        if (!_cache.TryGetValue("MtgCardsCache", out List<MtgCard> cachedMtgCards))
+                        //if (!_cache.TryGetValue("ScryfallCardsCache", out List<ScryfallCard> cachedMtgCards))
+                        //{
+                        //    return BadRequest("Cache not found");
+                        //}
+
+                        if (!_cache.TryGetValue("MtgCardDtosCache", out List<MtgCardDto> cachedMtgCards))
                         {
-                            return BadRequest("Cache not found");
+                            throw new Exception("Cards not in cache!");
                         }
 
+                        string lang = "en";
                         var card =
                             cachedMtgCards
-                                .FirstOrDefault(x => x.Name == cardName && x.Set == cardSet && x.Number == cardNumber);
+                                .FirstOrDefault(x => x.Lang.ToLower() == lang && x.Name == cardName && x.Set == cardSet && x.Number == cardNumber);
 
                         if (card == null)
                         {
                             card = cachedMtgCards
-                                .FirstOrDefault(x => x.Name == cardName);
+                                .FirstOrDefault(x => x.Lang.ToLower() == lang && x.Name == cardName);
                         }
 
                         if (card == null)
                             continue;
 
-                        var mtgCardDto = MtgCardDto.FromEntity(card, _cache);
-
                         int cardCount = int.Parse(countString);
                         for (int i = 0; i < cardCount; i++)
-                            deckList.Add(mtgCardDto);
+                            deckList.Add(card);
                     }
                     catch (Exception e)
                     {

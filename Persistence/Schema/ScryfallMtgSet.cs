@@ -5,6 +5,11 @@ namespace Persistence.Schema
 {
     public partial class ScryfallMtgSet
     {
+        public ScryfallMtgSet()
+        {
+            DeckRuleCriteriaAllowedSets = new HashSet<DeckRuleCriteriaAllowedSet>();
+        }
+
         public Guid Id { get; set; }
         public string Code { get; set; } = null!;
         public string? MtgoCode { get; set; }
@@ -25,5 +30,7 @@ namespace Persistence.Schema
         public string? BlockCode { get; set; }
         public string? Block { get; set; }
         public DateTime LastCrawledAt { get; set; }
+
+        public virtual ICollection<DeckRuleCriteriaAllowedSet> DeckRuleCriteriaAllowedSets { get; set; }
     }
 }

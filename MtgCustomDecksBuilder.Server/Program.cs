@@ -1,18 +1,19 @@
+using BObj.Dto;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.IdentityModel.Tokens;
-using System.Net;
-using System.Text;
 using MtgCustomDecksBuilder.Server.Schema.ApplicationDbContext;
 using MtgCustomDecksBuilder.Server.Services;
-using Persistence.Schema;
-using System.Text.Json.Serialization;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Serialization;
-using Microsoft.Extensions.Caching.Memory;
 using MtgCustomDecksBuilder.Server.Tools;
 using MtgDeckBuilderServices;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Serialization;
+using Persistence.Schema;
+using System.Net;
+using System.Text;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -169,15 +170,20 @@ using (var scope = app.Services.CreateScope())
     var masterContext = scope.ServiceProvider.GetRequiredService<MtgCustomDecksBuilderContext>();
     var cache = scope.ServiceProvider.GetRequiredService<IMemoryCache>();
 
-    var mtgCards = masterContext.MtgCards
-        .Include(c => c.MtgCardLegalities)
-        .Include(c => c.MtgCardSets)
-            .ThenInclude(cardSet => cardSet.MtgSetFkNavigation)
-        .ToList();
+    //var mtgCards = masterContext.MtgCards
+    //    .Include(c => c.MtgCardLegalities)
+    //    .Include(c => c.MtgCardSets)
+    //        .ThenInclude(cardSet => cardSet.MtgSetFkNavigation)
+    //    .ToList();
 
-    cache.Set("MtgCardsCache", mtgCards);
+    //cache.Set("MtgCardsCache", mtgCards);
 
-    var scryfallCards = masterContext.ScryfallCards
+    var scryfallSets = masterContext.ScryfallMtgSets.ToList();
+    cache.Set("ScryfallSetsCache", scryfallSets);
+
+    var scryfallCards = masterContext.ScryfallCards.Where(x=> x.Object != null && x.Object.ToLower() == "card" 
+                                                            && x.Games != null && x.Games.ToLower().Contains("paper")
+                                                            && x.OracleId != null)
         .Include(c => c.ScryfallCardImageUris)
         .Include(c => c.ScryfallCardLegalities)
         .Include(c => c.ScryfallCardPurchaseUris)
@@ -186,7 +192,30 @@ using (var scope = app.Services.CreateScope())
 
     cache.Set("ScryfallCardsCache", scryfallCards);
 
-    var imageProcessor = scope.ServiceProvider.GetRequiredService<ImageProcessor>();
+    var variantList = new Dictionary<string, List<ScryfallMtgSet>>();
+
+    foreach (var card in scryfallCards)
+    {
+        var set = scryfallSets.FirstOrDefault(x => x.Id.ToString() == card.SetId);
+        if (set != null && card.OracleId != null) 
+        {
+            if (variantList.ContainsKey(card.OracleId))
+                variantList[card.OracleId].Add(set);
+            else
+                variantList.Add(card.OracleId, new List<ScryfallMtgSet>() { set });
+        }
+    }
+
+    cache.Set("ScryfallCardVariantCache", variantList);
+
+    // After loading ScryfallCardsCache and ScryfallSetsCache
+    var mtgCardDtos = scryfallCards
+        .Select(card => MtgCardDto.FromScryfallEntity(card, cache))
+        .ToList();
+
+    cache.Set("MtgCardDtosCache", mtgCardDtos);
+
+    //var imageProcessor = scope.ServiceProvider.GetRequiredService<ImageProcessor>();
     //START THIS WITH CORRECT DIMENSIONS
     //imageProcessor.ProcessImages();
 }

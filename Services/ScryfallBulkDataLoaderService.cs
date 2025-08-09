@@ -138,6 +138,247 @@ namespace MtgDeckBuilderServices
             }
         }
 
+        internal class BulkState { public DateTime NextRun { get; set; } public int Index { get; set; } }
+        public async Task LoadBulkDataAsync3()
+        {
+            string bulkDataFile = "currentScryfallCardBulk.json";
+            string stateFile = "currentScryfallCardBulk.state.json";
+            int batchSize = 500;
+            DateTime now = DateTime.UtcNow;
+
+            // State structure
+
+            // Load state
+            BulkState state = new BulkState { NextRun = DateTime.MinValue, Index = 0 };
+            if (File.Exists(stateFile))
+            {
+                try
+                {
+                    var stateJson = await File.ReadAllTextAsync(stateFile);
+                    state = JsonConvert.DeserializeObject<BulkState>(stateJson) ?? state;
+                }
+                catch
+                {
+                    // If state file is corrupt, start fresh
+                    state = new BulkState { NextRun = DateTime.MinValue, Index = 0 };
+                }
+            }
+
+            // Download if next run date reached or file missing
+            if (!File.Exists(bulkDataFile) || now >= state.NextRun)
+            {
+                string bulkDataUrl = "https://api.scryfall.com/bulk-data";
+                using (HttpClient client = _httpClientFactory.CreateClient())
+                {
+                    SetDefaultRequestHeaders(client);
+
+                    HttpResponseMessage response = await client.GetAsync(bulkDataUrl);
+                    response.EnsureSuccessStatusCode();
+
+                    string responseBody = await DecompressResponseAsync(response.Content);
+                    JObject bulkData = JObject.Parse(responseBody);
+
+                    var defaultCardsData = bulkData["data"].FirstOrDefault(d => d["type"].ToString() == "all_cards");
+                    if (defaultCardsData != null)
+                    {
+                        string downloadUrl = defaultCardsData["download_uri"].ToString();
+                        HttpResponseMessage bulkDataResponse = await client.GetAsync(downloadUrl);
+                        bulkDataResponse.EnsureSuccessStatusCode();
+
+                        using var decompressed = await GetDecompressedCardResponseStreamAsync(bulkDataResponse.Content);
+                        using var reader = new StreamReader(decompressed);
+                        using var writer = new StreamWriter(bulkDataFile, false, Encoding.UTF8);
+                        char[] buffer = new char[81920];
+                        int read;
+                        while ((read = await reader.ReadAsync(buffer, 0, buffer.Length)) > 0)
+                        {
+                            await writer.WriteAsync(buffer, 0, read);
+                        }
+                        await writer.FlushAsync();
+
+                        // Reset index and set next run date (e.g., 24 hours from now)
+                        state.Index = 0;
+                        state.NextRun = now.AddDays(7);
+                        await File.WriteAllTextAsync(stateFile, JsonConvert.SerializeObject(state));
+                    }
+                    else
+                    {
+                        Console.WriteLine("Default cards bulk data not found.");
+                        return;
+                    }
+                }
+            }
+
+            // Streaming and batch processing
+            using var fileStream = File.OpenRead(bulkDataFile);
+            using var streamReader = new StreamReader(fileStream, Encoding.UTF8);
+            using var jsonReader = new JsonTextReader(streamReader);
+
+            var serializer = new JsonSerializer();
+            var batch = new List<ScryfallCardDto>(batchSize);
+            int currentIndex = 0;
+
+            try
+            {
+                while (await jsonReader.ReadAsync())
+                {
+                    if (jsonReader.TokenType == JsonToken.StartObject)
+                    {
+                        currentIndex++;
+                        if (currentIndex <= state.Index)
+                        //{
+                        //    serializer.Deserialize<ScryfallCardDto>(jsonReader);
+                            continue;
+                        //}
+
+                        var card = serializer.Deserialize<ScryfallCardDto>(jsonReader);
+                        batch.Add(card);
+
+                        if (batch.Count == batchSize)
+                        {
+                            var batchIds = batch.Select(cardDto => cardDto.Id).ToList();
+                            var existingCards = _masterContext.ScryfallCards
+                                .Where(x => batchIds.Contains(x.Id))
+                                .Include(x => x.ScryfallCardImageUris)
+                                .Include(x => x.ScryfallCardLegalities)
+                                .Include(x => x.ScryfallCardPrices)
+                                .Include(x => x.ScryfallCardPurchaseUris)
+                                .Include(x => x.ScryfallCardRelatedUris)
+                                .ToDictionary(x => x.Id);
+
+                            var insertList = new List<ScryfallCard>();
+                            var updateList = new List<(ScryfallCard existing, ScryfallCardDto incoming)>();
+
+                            foreach (var cardDto in batch)
+                            {
+                                if (existingCards.TryGetValue(cardDto.Id, out var existingCard))
+                                    updateList.Add((existingCard, cardDto));
+                                else
+                                    insertList.Add(cardDto.ToSchema());
+                            }
+
+                            // Insert new cards
+                            if (insertList.Count > 0)
+                            {
+                                _masterContext.ScryfallCards.AddRange(insertList);
+                            }
+
+                            // Update existing cards
+                            foreach (var (existing, incomingDto) in updateList)
+                            {
+                                var existDto = new ScryfallCardDto(existing);
+                                string dlSerialized = JsonConvert.SerializeObject(incomingDto);
+                                string existSerialized = JsonConvert.SerializeObject(existDto);
+
+                                string dlHash = ComputeSha256Hash(dlSerialized);
+                                string existHash = ComputeSha256Hash(existSerialized);
+
+                                if (dlHash != existHash)
+                                {
+                                    var updated = incomingDto.ToSchema(existing.ScryfallCardPk);
+                                    var cardChangeReport = ScryfallCardDto.CompareChanges(existDto, incomingDto);
+
+                                    if (cardChangeReport.MainCardChanged)
+                                        ApplyChanges(existing, updated, _masterContext);
+                                    if (cardChangeReport.ImageUrisChanged)
+                                        ApplyChanges(existing.ScryfallCardImageUris.First(), updated.ScryfallCardImageUris.First(), _masterContext);
+                                    if (cardChangeReport.LegalitiesChanged)
+                                        ApplyChanges(existing.ScryfallCardLegalities.First(), updated.ScryfallCardLegalities.First(), _masterContext);
+                                    if (cardChangeReport.PurchaseUrisChanged)
+                                        ApplyChanges(existing.ScryfallCardPurchaseUris.First(), updated.ScryfallCardPurchaseUris.First(), _masterContext);
+                                    if (cardChangeReport.RelatedUrisChanged)
+                                        ApplyChanges(existing.ScryfallCardRelatedUris.First(), updated.ScryfallCardRelatedUris.First(), _masterContext);
+                                }
+                            }
+
+                            // Save changes for both inserts and updates
+                            if (insertList.Count > 0 || updateList.Count > 0)
+                            {
+                                _masterContext.SaveChanges();
+                                _masterContext.ChangeTracker.Clear();
+                            }
+
+                            // Save state after each batch
+                            state.Index = currentIndex;
+                            await File.WriteAllTextAsync(stateFile, JsonConvert.SerializeObject(state));
+                            batch.Clear();
+                        }
+                    }
+                }
+
+                // Process any remaining cards
+                if (batch.Count > 0)
+                {
+                    var batchIds = batch.Select(cardDto => cardDto.Id).ToList();
+                    var existingCards = _masterContext.ScryfallCards
+                        .Where(x => batchIds.Contains(x.Id))
+                        .Include(x => x.ScryfallCardImageUris)
+                        .Include(x => x.ScryfallCardLegalities)
+                        .Include(x => x.ScryfallCardPrices)
+                        .Include(x => x.ScryfallCardPurchaseUris)
+                        .Include(x => x.ScryfallCardRelatedUris)
+                        .ToDictionary(x => x.Id);
+
+                    var insertList = new List<ScryfallCard>();
+                    var updateList = new List<(ScryfallCard existing, ScryfallCardDto incoming)>();
+
+                    foreach (var cardDto in batch)
+                    {
+                        if (existingCards.TryGetValue(cardDto.Id, out var existingCard))
+                            updateList.Add((existingCard, cardDto));
+                        else
+                            insertList.Add(cardDto.ToSchema());
+                    }
+
+                    // Insert new cards
+                    if (insertList.Count > 0)
+                    {
+                        _masterContext.ScryfallCards.AddRange(insertList);
+                    }
+
+                    // Update existing cards
+                    foreach (var (existing, incomingDto) in updateList)
+                    {
+                        var existDto = new ScryfallCardDto(existing);
+                        string dlSerialized = JsonConvert.SerializeObject(incomingDto);
+                        string existSerialized = JsonConvert.SerializeObject(existDto);
+
+                        string dlHash = ComputeSha256Hash(dlSerialized);
+                        string existHash = ComputeSha256Hash(existSerialized);
+
+                        if (dlHash != existHash)
+                        {
+                            var updated = incomingDto.ToSchema(existing.ScryfallCardPk);
+                            var cardChangeReport = ScryfallCardDto.CompareChanges(existDto, incomingDto);
+
+                            if (cardChangeReport.MainCardChanged)
+                                ApplyChanges(existing, updated, _masterContext);
+                            if (cardChangeReport.ImageUrisChanged)
+                                ApplyChanges(existing.ScryfallCardImageUris.First(), updated.ScryfallCardImageUris.First(), _masterContext);
+                            if (cardChangeReport.LegalitiesChanged)
+                                ApplyChanges(existing.ScryfallCardLegalities.First(), updated.ScryfallCardLegalities.First(), _masterContext);
+                            if (cardChangeReport.PurchaseUrisChanged)
+                                ApplyChanges(existing.ScryfallCardPurchaseUris.First(), updated.ScryfallCardPurchaseUris.First(), _masterContext);
+                            if (cardChangeReport.RelatedUrisChanged)
+                                ApplyChanges(existing.ScryfallCardRelatedUris.First(), updated.ScryfallCardRelatedUris.First(), _masterContext);
+                        }
+                    }
+
+                    _masterContext.SaveChanges();
+                    _masterContext.ChangeTracker.Clear();
+                    state.Index = currentIndex;
+                    await File.WriteAllTextAsync(stateFile, JsonConvert.SerializeObject(state));
+                }
+            }
+            catch (Exception ex)
+            {
+                // Save state on error
+                state.Index = currentIndex;
+                await File.WriteAllTextAsync(stateFile, JsonConvert.SerializeObject(state));
+                throw;
+            }
+        }
+
         private static void ApplyChanges<T>(T tracked, T updated, DbContext ctx) where T : class
         {
             var entry = ctx.Entry(tracked);

@@ -14,4 +14,12 @@
     <ProjectReference Include="..\Persistence\Persistence.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EditorConfigFiles Remove="C:\Users\Admin\source\repos\MtgCustomDecksBuilder_new\Classes\Dto\.editorconfig" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="C:\Users\Admin\source\repos\MtgCustomDecksBuilder_new\Classes\Dto\.editorconfig" />
+  </ItemGroup>
+
 </Project>

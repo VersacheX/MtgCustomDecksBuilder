@@ -1,4 +1,5 @@
-﻿using Persistence.Schema;
+﻿using BObj.Dto;
+using Persistence.Schema;
 
 namespace Bobj
 {
@@ -8,6 +9,6 @@ namespace Bobj
 
         public Dictionary<string, List<string>>? EdhrecCardGroupLists { get; set; }
         public Dictionary<string, List<string>>? EdhrecPercentInUserDeckLists { get; set; }
-        public Dictionary<string, List<MtgCard>>? MtgCardGroupLists { get; set; }
+        public Dictionary<string, List<MtgCardDto>>? MtgCardGroupLists { get; set; }
     }
 }

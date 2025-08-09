@@ -50,7 +50,8 @@ namespace God
 
             // Instantiate the loader and run it
             var loader = new BulkDataLoaderService(memoryCache, httpClientFactory, dbContext);
-            await loader.LoadBulkDataAsync();
+            //await loader.LoadBulkDataAsync();
+            await loader.LoadBulkDataAsync3();
 
 
 
