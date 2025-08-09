@@ -53,6 +53,7 @@ namespace BObj.Dto
         public string? MtgCardId { get; set; }
         public int? ScryfallCardFk { get; set; }
         public string? OracleID { get; set; }
+        public string? Lang { get; set; }
 
         public static MtgCardDto FromEntity(MtgCard card, IMemoryCache cache)
         {
@@ -140,19 +141,29 @@ namespace BObj.Dto
             return resVal;
         }
 
-        public static MtgCardDto FromScryfallEntity(ScryfallCard card)
+        public static MtgCardDto FromScryfallEntity(ScryfallCard card, IMemoryCache cache)
         {
+            cache.TryGetValue("MtgCardDtosCache", out List<MtgCardDto> cards);
+            cache.TryGetValue("ScryfallCardVariantCache", out Dictionary<string, List<ScryfallMtgSet>> cardVariants);
+            //cache.TryGetValue("ScryfallCardsCache", out List<ScryfallCard> cards);
+            //cache.TryGetValue("ScryfallSetsCache", out List<ScryfallMtgSet> sets);
+
+            //var variantCards = cards.Where(x=>x.OracleId == card.OracleId).ToList();
+            List<ScryfallMtgSet> existSets = cardVariants[card.OracleId];
+                //variantCards.Select(c=> sets.FirstOrDefault(s=>s.Id.ToString() == c.SetId)).ToList();
+
             return new MtgCardDto
             {
                 ScryfallCardFk = card.ScryfallCardPk,
                 Name = card.Name,
+                Lang = card.Lang,
                 ImageUrl = card.ScryfallCardImageUris?.FirstOrDefault()?.Normal,
-                Flavor = card.Frame, // ScryfallCard does not expose flavor directly
+                Flavor = card.Frame,
                 Artist = card.Artist, 
                 Border = card.BorderColor,
-                Cmc = card.Cmc != null ? Convert.ToDecimal(card.Cmc) : null, // Not present in ScryfallCard signature
-                ColorIdentity = card.ColorIdentity, // Not present in ScryfallCard signature
-                Colors = card.Colors, // Not present in ScryfallCard signature
+                Cmc = card.Cmc != null ? Convert.ToDecimal(card.Cmc) : null, 
+                ColorIdentity = card.ColorIdentity,
+                Colors = card.Colors,
                 Hand = null,
                 IsMultiColor = card.Colors?.IndexOf(",") > 0,
                 IsColorless = string.IsNullOrWhiteSpace( card.Colors),
@@ -189,7 +200,7 @@ namespace BObj.Dto
                                             .SelectMany(MapScryfallLegalities)
                                             .ToList(),
                 // Sets
-                MtgCardSets = null
+                MtgCardSets = existSets.Select(MtgCardSetDto.FromScryfallEntity).ToList(),
             };
         }
 
@@ -272,5 +283,20 @@ namespace BObj.Dto
         public string? SetName { get; set; }
         public string? SetType { get; set; }
         public int? MtgSetFk { get; set; }
+        public string? ScryfallId { get; set; }
+        public string? Code { get; set; }
+        public DateTime? ReleasedAt { get; set; }
+
+        public static MtgCardSetDto FromScryfallEntity(ScryfallMtgSet set)
+        {
+            return new MtgCardSetDto
+            {
+                ScryfallId = set.Id.ToString(),
+                SetName = set.Name,
+                SetType = set.SetType,
+                Code = set.Code,
+                ReleasedAt = set.ReleasedAt
+            };
+        }
     }
 }

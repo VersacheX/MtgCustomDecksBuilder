@@ -12,7 +12,6 @@ namespace Persistence.Schema
             MtgCardRulings = new HashSet<MtgCardRuling>();
             MtgCardSets = new HashSet<MtgCardSet>();
             MtgCardVariations = new HashSet<MtgCardVariation>();
-            UserDeckCards = new HashSet<UserDeckCard>();
         }
 
         public int MtgCardPk { get; set; }
@@ -60,6 +59,5 @@ namespace Persistence.Schema
         public virtual ICollection<MtgCardRuling> MtgCardRulings { get; set; }
         public virtual ICollection<MtgCardSet> MtgCardSets { get; set; }
         public virtual ICollection<MtgCardVariation> MtgCardVariations { get; set; }
-        public virtual ICollection<UserDeckCard> UserDeckCards { get; set; }
     }
 }

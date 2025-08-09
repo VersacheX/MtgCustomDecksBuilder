@@ -86,6 +86,11 @@ namespace Persistence.Schema
                     .WithMany(p => p.DeckRuleCriteriaAllowedSets)
                     .HasForeignKey(d => d.MtgSetFk)
                     .HasConstraintName("FK_DeckRuleCriteriaAllowedSet_MtgSet");
+
+                entity.HasOne(d => d.ScryfallMtgSet)
+                    .WithMany(p => p.DeckRuleCriteriaAllowedSets)
+                    .HasForeignKey(d => d.ScryfallMtgSetId)
+                    .HasConstraintName("FK_DeckRuleCriteriaAllowedSet_ScryfallMtgSet");
             });
 
             modelBuilder.Entity<DeckRuleCriteriaSetType>(entity =>
@@ -748,11 +753,6 @@ namespace Persistence.Schema
                     .HasForeignKey(d => d.DeckLocationFk)
                     .OnDelete(DeleteBehavior.ClientSetNull)
                     .HasConstraintName("FK_UserDeckCard_DeckLocation");
-
-                entity.HasOne(d => d.MtgCardFkNavigation)
-                    .WithMany(p => p.UserDeckCards)
-                    .HasForeignKey(d => d.MtgCardFk)
-                    .HasConstraintName("FK_UserDeckCard_MtgCard");
 
                 entity.HasOne(d => d.UserDeckCardPkNavigation)
                     .WithOne(p => p.UserDeckCard)
