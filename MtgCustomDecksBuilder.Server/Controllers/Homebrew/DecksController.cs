@@ -355,7 +355,9 @@ namespace MtgCustomDecksBuilder.Server.Controllers
                 cards.Add(new UserDeckCard
                 {
                     DeckLocationFk = 1, // Library
-                    MtgCardFk = deckCard.Id
+                    MtgCardFk = deckCard.Id > 0 ? deckCard.Id : null,
+                    ScryfallCardFk = deckCard.ScryfallCardFk
+
                 });
             }
 
@@ -419,7 +421,8 @@ namespace MtgCustomDecksBuilder.Server.Controllers
                     cards.Add(new UserDeckCard
                     {
                         DeckLocationFk = 1, // Library
-                        MtgCardFk = deckCard.Id
+                        MtgCardFk = deckCard.Id > 0 ? deckCard.Id : null,
+                        ScryfallCardFk = deckCard.ScryfallCardFk
                     });
                 }
 

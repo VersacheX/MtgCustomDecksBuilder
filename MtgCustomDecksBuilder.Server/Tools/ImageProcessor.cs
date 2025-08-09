@@ -1,7 +1,10 @@
 ﻿using Microsoft.Extensions.Caching.Memory;
 using Persistence.Schema;
-using System.Drawing;
 using System.Text.RegularExpressions;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Processing;
+using SixLabors.ImageSharp.PixelFormats;
+using SixLabors.ImageSharp.Formats.Png;
 
 namespace MtgCustomDecksBuilder.Server.Tools
 {
@@ -32,10 +35,6 @@ namespace MtgCustomDecksBuilder.Server.Tools
                 {
                     await ProcessAndSaveImageAsync(imageUrl, ExtractMultiverseId(imageUrl).ToString());
                 }
-                else
-                {
-
-                }
             }
         }
 
@@ -58,25 +57,21 @@ namespace MtgCustomDecksBuilder.Server.Tools
             {
                 byte[] imageBytes = await client.GetByteArrayAsync(imageUrl);
 
-                using (MemoryStream ms = new MemoryStream(imageBytes))
+                using (var ms = new MemoryStream(imageBytes))
+                using (var image = await Image.LoadAsync<Rgba32>(ms))
                 {
-                    Image originalImage = Image.FromStream(ms);
-                    Image resizedImage = new Bitmap(originalImage, new Size(745, 1040));
+                    image.Mutate(x => x.Resize(745, 1040));
                     int newWidth = 815;
                     int newHeight = 1110;
 
-                    using (Bitmap newImage = new Bitmap(newWidth, newHeight))
+                    using (var outputImage = new Image<Rgba32>(newWidth, newHeight, new Rgba32(0, 0, 0, 255)))
                     {
-                        using (Graphics graphics = Graphics.FromImage(newImage))
-                        {
-                            graphics.Clear(Color.Black); // Change the border color if needed
-                            int x = (newWidth - resizedImage.Width) / 2;
-                            int y = (newHeight - resizedImage.Height) / 2;
-                            graphics.DrawImage(resizedImage, x, y, resizedImage.Width, resizedImage.Height);
-                        }
+                        int x = (newWidth - image.Width) / 2;
+                        int y = (newHeight - image.Height) / 2;
+                        outputImage.Mutate(ctx => ctx.DrawImage(image, new Point(x, y), 1f));
 
                         Directory.CreateDirectory(Path.GetDirectoryName(savePath));
-                        newImage.Save(savePath, System.Drawing.Imaging.ImageFormat.Png);
+                        await outputImage.SaveAsync(savePath, new PngEncoder());
                     }
                 }
             }
