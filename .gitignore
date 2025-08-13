@@ -361,3 +361,5 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+/ScryfallCrawlService/currentScryfallCardBulk.json
+/ScryfallCrawlService/next_run.txt
