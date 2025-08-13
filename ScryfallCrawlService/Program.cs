@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using MtgDeckBuilderServices;
 using Persistence.Schema;
 using ScryfallCrawlService; 
 
@@ -17,12 +18,14 @@ builder.Services.AddDbContext<MtgCustomDecksBuilderContext>(options =>
 // Register HttpClientFactory
 builder.Services.AddHttpClient();
 
-
 // Register in-memory cache
 builder.Services.AddMemoryCache();
 
+builder.Services.AddScoped<BulkDataLoaderService>();
+
 // Register your worker
-builder.Services.AddHostedService<Worker>();
+builder.Services.AddHostedService<ScryfallSetWorker>();
+builder.Services.AddHostedService<ScryfallBulkDataWorker>();
 
 var host = builder.Build();
 host.Run();

@@ -15,5 +15,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Classes\BObj.csproj" />
     <ProjectReference Include="..\Persistence\Persistence.csproj" />
+    <ProjectReference Include="..\Services\MtgDeckBuilderServices.csproj" />
   </ItemGroup>
 </Project>
