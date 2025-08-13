@@ -1,15 +1,15 @@
-using Persistence.Schema;
+﻿using Persistence.Schema;
 using System.Text.Json;
 
 namespace ScryfallCrawlService
 {
-    public class Worker : BackgroundService
+    public class ScryfallSetWorker : BackgroundService
     {
         private readonly IServiceProvider _services;
         private readonly string _nextRunFile = "next_run.txt";
         private readonly TimeSpan _interval = TimeSpan.FromDays(7);
 
-        public Worker(IServiceProvider services)
+        public ScryfallSetWorker(IServiceProvider services)
         {
             _services = services;
         }
@@ -24,7 +24,7 @@ namespace ScryfallCrawlService
                     await CrawlAndUpsertSetsAsync(stoppingToken);
                     SetNextRunTime(DateTime.UtcNow.Add(_interval));
                 }
-                await Task.Delay(TimeSpan.FromMinutes(10), stoppingToken);
+                await Task.Delay(nextRun - DateTime.Now, stoppingToken);
             }
         }
 

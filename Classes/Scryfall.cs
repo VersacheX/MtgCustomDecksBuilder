@@ -71,6 +71,12 @@ namespace BObj.Scryfall
             this.Textless = schemaCard.Textless ?? false;
             this.Booster = schemaCard.Booster ?? false;
             this.Story_Spotlight = schemaCard.StorySpotlight ?? false;
+            this.CardFacesCount = schemaCard.CardFacesCount;
+            this.Keywords = schemaCard.Keywords?.Split(',').ToArray();
+            this.Frame_Effects = schemaCard.FrameEffects?.Split(',').ToArray();
+            this.Security_Stamp = schemaCard.SecurityStamp;
+            this.Edhrec_Rank = schemaCard.EdhrecRank;
+            this.Penny_Rank = schemaCard.PennyRank;
 
             // Related objects
             var image = schemaCard.ScryfallCardImageUris?.FirstOrDefault();
@@ -152,6 +158,37 @@ namespace BObj.Scryfall
                     Cardmarket = purchase.Cardmarket
                 };
             }
+
+            // Map card faces
+            if (schemaCard.ScryfallCardFaces != null)
+            {
+                this.Card_Faces = schemaCard.ScryfallCardFaces.Select(face => new ScryfallCardFaceDto
+                {
+                    ScryfallCardFacePK = face.ScryfallCardFacePk,
+                    ScryfallCardFK = face.ScryfallCardFk,
+                    Object = face.Object,
+                    Name = face.Name,
+                    Mana_Cost = face.ManaCost,
+                    Type_Line = face.TypeLine,
+                    Oracle_Text = face.OracleText,
+                    Colors = face.Colors?.Split(',').ToArray(),
+                    ColorIndicator = face.ColorIndicator?.Split(',').ToArray(),
+                    Power = face.Power,
+                    Toughness = face.Toughness,
+                    Artist = face.Artist,
+                    ArtistId = face.ArtistId,
+                    IllustrationId = face.IllustrationId,
+                    ImageUris = new ScryfallCardImageUris
+                    {
+                        Small = face.Small,
+                        Normal = face.Normal,
+                        Large = face.Large,
+                        Png = face.Png,
+                        Art_Crop = face.ArtCrop,
+                        Border_Crop = face.BorderCrop
+                    }
+                }).ToList();
+            }
         }
 
         public int ScryfallCardPK { get; set; }
@@ -214,6 +251,13 @@ namespace BObj.Scryfall
         public ScryfallCardPrices Prices { get; set; }
         public ScryfallCardRelatedUris Related_Uris { get; set; }
         public ScryfallCardPurchaseUris Purchase_Uris { get; set; }
+        public List<ScryfallCardFaceDto> Card_Faces { get; set; } = new();
+        public int? CardFacesCount { get; set; }
+        public string[] Keywords { get; set; }
+        public string[] Frame_Effects { get; set; }
+        public string Security_Stamp { get; set; }
+        public int? Edhrec_Rank { get; set; }
+        public int? Penny_Rank { get; set; }
 
         public ScryfallCard ToSchema(int? existId = null)
         {
@@ -272,7 +316,13 @@ namespace BObj.Scryfall
                 FullArt = this.Full_Art,
                 Textless = this.Textless,
                 Booster = this.Booster,
-                StorySpotlight = this.Story_Spotlight
+                StorySpotlight = this.Story_Spotlight,
+                CardFacesCount = this.CardFacesCount,
+                Keywords = string.Join(",", this.Keywords ?? new string[0]),
+                FrameEffects = string.Join(",", this.Frame_Effects ?? new string[0]),
+                SecurityStamp = this.Security_Stamp,
+                EdhrecRank = this.Edhrec_Rank,
+                PennyRank = this.Penny_Rank
             };
 
             ScryfallCardImageUri imageUris = new ScryfallCardImageUri
@@ -331,6 +381,29 @@ namespace BObj.Scryfall
                 Tcgplayer = this.Purchase_Uris?.Tcgplayer,
                 Cardmarket = this.Purchase_Uris?.Cardmarket
             };
+
+            card.ScryfallCardFaces = this.Card_Faces?.Select(faceDto => new ScryfallCardFace
+            {
+                Object = faceDto.Object,
+                Name = faceDto.Name,
+                ManaCost = faceDto.Mana_Cost,
+                TypeLine = faceDto.Type_Line,
+                OracleText = faceDto.Oracle_Text,
+                Colors = string.Join(",", faceDto.Colors ?? new string[0]),
+                ColorIndicator = string.Join(",", faceDto.ColorIndicator ?? new string[0]),
+                Power = faceDto.Power,
+                Toughness = faceDto.Toughness,
+                Artist = faceDto.Artist,
+                ArtistId = faceDto.ArtistId,
+                IllustrationId = faceDto.IllustrationId,
+                Small = faceDto.ImageUris?.Small,
+                Normal = faceDto.ImageUris?.Normal,
+                Large = faceDto.ImageUris?.Large,
+                Png = faceDto.ImageUris?.Png,
+                ArtCrop = faceDto.ImageUris?.Art_Crop,
+                BorderCrop = faceDto.ImageUris?.Border_Crop
+            }).ToList();
+
             if (existId.HasValue)
             {
                 card.ScryfallCardPk = existId.Value;
@@ -339,6 +412,12 @@ namespace BObj.Scryfall
                 prices.ScryfallCardFk = existId.Value;
                 relatedUri.ScryfallCardFk = existId.Value;
                 purchaseUri.ScryfallCardFk = existId.Value;
+
+                if(card.ScryfallCardFaces != null)
+                    foreach(var face in card.ScryfallCardFaces)
+                    {
+                        face.ScryfallCardFk = existId.Value;
+                    }   
             }
 
             card.ScryfallCardImageUris = new List<ScryfallCardImageUri>() { imageUris };
@@ -361,7 +440,8 @@ namespace BObj.Scryfall
                          && p.PropertyType != typeof(ScryfallCardLegalities)
                          && p.PropertyType != typeof(ScryfallCardPrices)
                          && p.PropertyType != typeof(ScryfallCardRelatedUris)
-                         && p.PropertyType != typeof(ScryfallCardPurchaseUris));
+                         && p.PropertyType != typeof(ScryfallCardPurchaseUris)
+                         && p.PropertyType != typeof(List<ScryfallCardFaceDto>));
 
             foreach (var prop in coreProps)
             {
@@ -388,8 +468,31 @@ namespace BObj.Scryfall
             report.PricesChanged = updated.Prices != null && !AreEqual(original.Prices, updated.Prices);
             report.RelatedUrisChanged = updated.Related_Uris != null && !AreEqual(original.Related_Uris, updated.Related_Uris);
             report.PurchaseUrisChanged = updated.Purchase_Uris != null && !AreEqual(original.Purchase_Uris, updated.Purchase_Uris);
+            report.CardFacesChanged = !AreCardFacesEqual(original.Card_Faces, updated.Card_Faces);
 
             return report;
+        }
+        private static bool AreCardFacesEqual(List<ScryfallCardFaceDto> a, List<ScryfallCardFaceDto> b)
+        {
+            if (a == null && b == null) return true;
+            if (a == null || b == null) return false;
+            if (a.Count != b.Count) return false;
+
+            for (int i = 0; i < a.Count; i++)
+            {
+                var faceA = a[i];
+                var faceB = b[i];
+                foreach (var prop in typeof(ScryfallCardFaceDto).GetProperties())
+                {
+                    if (prop.Name.ToLower().EndsWith("pk") || prop.Name.ToLower().EndsWith("fk"))
+                        continue;
+                    var valA = prop.GetValue(faceA);
+                    var valB = prop.GetValue(faceB);
+                    if (!Equals(valA, valB))
+                        return false;
+                }
+            }
+            return true;
         }
         private static bool ArePropertyValuesEqual(object a, object b)
         {
@@ -433,6 +536,25 @@ namespace BObj.Scryfall
             return true;
         }
 
+    }
+
+    public class ScryfallCardFaceDto
+    {
+        public int ScryfallCardFacePK { get; set; }
+        public int ScryfallCardFK { get; set; }
+        public string? Object { get; set; }
+        public string? Name { get; set; }
+        public string? Mana_Cost { get; set; }
+        public string? Type_Line { get; set; }
+        public string? Oracle_Text { get; set; }
+        public string?[]? Colors { get; set; }
+        public string?[]? ColorIndicator { get; set; }
+        public string? Power { get; set; }
+        public string? Toughness { get; set; }
+        public string? Artist { get; set; }
+        public string? ArtistId { get; set; }
+        public string? IllustrationId { get; set; }
+        public ScryfallCardImageUris? ImageUris { get; set; }
     }
 
     public class ScryfallCardImageUris
@@ -507,6 +629,7 @@ namespace BObj.Scryfall
         public bool PricesChanged { get; set; }
         public bool RelatedUrisChanged { get; set; }
         public bool PurchaseUrisChanged { get; set; }
+        public bool CardFacesChanged { get; set; }
         public List<string> FieldDifferences { get; set; } = new();
     }
 

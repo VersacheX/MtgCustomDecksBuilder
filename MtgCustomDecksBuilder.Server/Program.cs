@@ -139,7 +139,7 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
 #endif
 
-    options.LoginPath = "/Login";
+    options.LoginPath = "/Login"; //TODO: change this to a controller action
     options.AccessDeniedPath = "/AccessDenied";
     options.SlidingExpiration = true;
 });

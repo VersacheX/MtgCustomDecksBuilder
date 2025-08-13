@@ -16,6 +16,7 @@ namespace Persistence.Schema
         {
         }
 
+        public virtual DbSet<BulkDataErrorLog> BulkDataErrorLogs { get; set; } = null!;
         public virtual DbSet<DeckLocation> DeckLocations { get; set; } = null!;
         public virtual DbSet<DeckRuleCriteriaAllowedSet> DeckRuleCriteriaAllowedSets { get; set; } = null!;
         public virtual DbSet<DeckRuleCriteriaSetType> DeckRuleCriteriaSetTypes { get; set; } = null!;
@@ -31,6 +32,7 @@ namespace Persistence.Schema
         public virtual DbSet<MtgSet> MtgSets { get; set; } = null!;
         public virtual DbSet<MtgSetType> MtgSetTypes { get; set; } = null!;
         public virtual DbSet<ScryfallCard> ScryfallCards { get; set; } = null!;
+        public virtual DbSet<ScryfallCardFace> ScryfallCardFaces { get; set; } = null!;
         public virtual DbSet<ScryfallCardImageUri> ScryfallCardImageUris { get; set; } = null!;
         public virtual DbSet<ScryfallCardLegality> ScryfallCardLegalities { get; set; } = null!;
         public virtual DbSet<ScryfallCardPrice> ScryfallCardPrices { get; set; } = null!;
@@ -52,6 +54,18 @@ namespace Persistence.Schema
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            modelBuilder.Entity<BulkDataErrorLog>(entity =>
+            {
+                entity.HasKey(e => e.BulkDataErrorLogPk)
+                    .HasName("PK__BulkData__E4507769ACB536F7");
+
+                entity.ToTable("BulkDataErrorLog");
+
+                entity.Property(e => e.ErrorSource).HasMaxLength(128);
+
+                entity.Property(e => e.ExceptionType).HasMaxLength(256);
+            });
+
             modelBuilder.Entity<DeckLocation>(entity =>
             {
                 entity.HasKey(e => e.DeckLocationPk);
@@ -404,6 +418,8 @@ namespace Persistence.Schema
                     .HasMaxLength(50)
                     .HasColumnName("Card_Back_Id");
 
+                entity.Property(e => e.CardFacesCount).HasColumnName("Card_Faces_Count");
+
                 entity.Property(e => e.CollectorNumber)
                     .HasMaxLength(10)
                     .HasColumnName("Collector_Number");
@@ -414,9 +430,15 @@ namespace Persistence.Schema
 
                 entity.Property(e => e.Colors).HasMaxLength(50);
 
+                entity.Property(e => e.EdhrecRank).HasColumnName("Edhrec_Rank");
+
                 entity.Property(e => e.Finishes).HasMaxLength(50);
 
                 entity.Property(e => e.Frame).HasMaxLength(20);
+
+                entity.Property(e => e.FrameEffects)
+                    .HasMaxLength(255)
+                    .HasColumnName("Frame_Effects");
 
                 entity.Property(e => e.FullArt).HasColumnName("Full_Art");
 
@@ -435,6 +457,8 @@ namespace Persistence.Schema
                 entity.Property(e => e.ImageStatus)
                     .HasMaxLength(50)
                     .HasColumnName("Image_Status");
+
+                entity.Property(e => e.Keywords).HasMaxLength(500);
 
                 entity.Property(e => e.Lang).HasMaxLength(10);
 
@@ -456,6 +480,8 @@ namespace Persistence.Schema
 
                 entity.Property(e => e.OracleText).HasColumnName("Oracle_Text");
 
+                entity.Property(e => e.PennyRank).HasColumnName("Penny_Rank");
+
                 entity.Property(e => e.PrintsSearchUri).HasColumnName("Prints_Search_Uri");
 
                 entity.Property(e => e.ProducedMana)
@@ -473,6 +499,10 @@ namespace Persistence.Schema
                 entity.Property(e => e.ScryfallSetUri).HasColumnName("Scryfall_Set_Uri");
 
                 entity.Property(e => e.ScryfallUri).HasColumnName("Scryfall_Uri");
+
+                entity.Property(e => e.SecurityStamp)
+                    .HasMaxLength(50)
+                    .HasColumnName("Security_Stamp");
 
                 entity.Property(e => e.Set).HasMaxLength(50);
 
@@ -501,6 +531,42 @@ namespace Persistence.Schema
                     .HasColumnName("Type_Line");
 
                 entity.Property(e => e.Uri).HasMaxLength(200);
+            });
+
+            modelBuilder.Entity<ScryfallCardFace>(entity =>
+            {
+                entity.HasKey(e => e.ScryfallCardFacePk)
+                    .HasName("PK__Scryfall__A65D603E1D0C690E");
+
+                entity.Property(e => e.ScryfallCardFacePk).HasColumnName("ScryfallCardFacePK");
+
+                entity.Property(e => e.Artist).HasMaxLength(255);
+
+                entity.Property(e => e.ArtistId).HasMaxLength(50);
+
+                entity.Property(e => e.ColorIndicator).HasMaxLength(50);
+
+                entity.Property(e => e.Colors).HasMaxLength(50);
+
+                entity.Property(e => e.IllustrationId).HasMaxLength(50);
+
+                entity.Property(e => e.ManaCost).HasMaxLength(50);
+
+                entity.Property(e => e.Object).HasMaxLength(50);
+
+                entity.Property(e => e.Power).HasMaxLength(10);
+
+                entity.Property(e => e.ScryfallCardFk).HasColumnName("ScryfallCardFK");
+
+                entity.Property(e => e.Toughness).HasMaxLength(10);
+
+                entity.Property(e => e.TypeLine).HasMaxLength(500);
+
+                entity.HasOne(d => d.ScryfallCardFkNavigation)
+                    .WithMany(p => p.ScryfallCardFaces)
+                    .HasForeignKey(d => d.ScryfallCardFk)
+                    .OnDelete(DeleteBehavior.ClientSetNull)
+                    .HasConstraintName("FK_ScryfallCardFaces_ScryfallCard");
             });
 
             modelBuilder.Entity<ScryfallCardImageUri>(entity =>
