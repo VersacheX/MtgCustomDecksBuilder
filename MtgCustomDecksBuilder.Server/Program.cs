@@ -24,15 +24,17 @@ builder.Services.AddScoped<BulkDataLoaderService>();
 builder.Services.AddTransient<ImageProcessor>();
 
 var allowSpecificOrigins = "_allowClientOrigin";
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy(name: allowSpecificOrigins,
         policy =>
         {
             //policy.AllowAnyOrigin();
-            policy.WithOrigins("https://localhost:4200");
-            policy.AllowAnyHeader();
-            policy.AllowAnyMethod();
+            policy.WithOrigins(allowedOrigins)
+                .AllowAnyHeader()
+                .AllowAnyMethod()
+                .AllowCredentials();
         });
 });
 

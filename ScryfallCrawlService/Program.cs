@@ -1,7 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using MtgDeckBuilderServices;
 using Persistence.Schema;
-using ScryfallCrawlService; 
+using ScryfallCrawlService;
+using Microsoft.Extensions.Hosting.WindowsServices;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -26,6 +27,9 @@ builder.Services.AddScoped<BulkDataLoaderService>();
 // Register your worker
 builder.Services.AddHostedService<ScryfallSetWorker>();
 builder.Services.AddHostedService<ScryfallBulkDataWorker>();
+
+// FIX: Use builder.Host.UseWindowsService() instead of builder.UseWindowsService()
+builder.Services.AddWindowsService();
 
 var host = builder.Build();
 host.Run();
