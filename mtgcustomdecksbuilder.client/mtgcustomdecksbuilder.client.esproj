@@ -1,4 +1,7 @@
 <Project Sdk="Microsoft.VisualStudio.JavaScript.Sdk/0.5.271090-alpha">
+  <ItemGroup>
+    <None Remove="Dockerfile" />
+  </ItemGroup>
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|AnyCPU">
       <Configuration>Debug</Configuration>
@@ -24,5 +27,8 @@
   <ItemGroup>
     <Folder Include="src\app\_pipes\" />
     <Folder Include="src\__tests__\" />
+  </ItemGroup>
+  <ItemGroup>
+    <TypeScriptConfiguration Include="Dockerfile" />
   </ItemGroup>
 </Project>
