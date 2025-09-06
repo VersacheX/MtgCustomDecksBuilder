@@ -257,5 +257,6 @@ app.UseMiddleware<TokenManagerMiddleware>();
 app.MapControllers();
 
 app.MapFallbackToFile("/index.html");
+app.MapGet("/api/health", () => Results.Ok("Healthy"));
 
 app.Run();
