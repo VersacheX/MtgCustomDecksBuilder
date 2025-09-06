@@ -36,26 +36,34 @@ steps:
   inputs:
     restoreSolution: '$(solution)'
 
-- task: VSBuild@1
-  inputs:
-    solution: 'MtgCustomDecksBuilder.Server/MtgCustomDecksBuilder.Server.csproj'
-    msbuildArgs: '/p:DeployOnBuild=true /p:WebPublishMethod=Package /p:PackageAsSingleFile=true /p:SkipInvalidConfigurations=true /p:DesktopBuildPackageLocation="$(build.artifactStagingDirectory)\WebApp.Staging.zip" /p:DeployIisAppPath="Default Web Site"'
-    platform: '$(buildPlatform)'
-    configuration: '$(buildConfigurationStaging)'
-  displayName: 'Build Staging Server'
+# - task: VSBuild@1
+#   inputs:
+#     solution: 'MtgCustomDecksBuilder.Server/MtgCustomDecksBuilder.Server.csproj'
+#     msbuildArgs: '/p:DeployOnBuild=true /p:WebPublishMethod=Package /p:PackageAsSingleFile=true /p:SkipInvalidConfigurations=true /p:DesktopBuildPackageLocation="$(build.artifactStagingDirectory)\WebApp.Staging.zip" /p:DeployIisAppPath="Default Web Site"'
+#     platform: '$(buildPlatform)'
+#     configuration: '$(buildConfigurationStaging)'
+#   displayName: 'Build Staging Server'
+
+- script: |
+    dotnet publish MtgCustomDecksBuilder.Server/MtgCustomDecksBuilder.Server.csproj -c $(buildConfigurationStaging) -o $(Build.ArtifactStagingDirectory)/docker-server-staging
+  displayName: 'Publish .NET Server for Docker (Staging)'
 
 - task: VSTest@2
   inputs:
     platform: '$(buildPlatform)'
     configuration: '$(buildConfigurationStaging)'
 
-- task: VSBuild@1
-  inputs:
-    solution: 'MtgCustomDecksBuilder.Server/MtgCustomDecksBuilder.Server.csproj'
-    msbuildArgs: '/p:DeployOnBuild=true /p:WebPublishMethod=Package /p:PackageAsSingleFile=true /p:SkipInvalidConfigurations=true /p:DesktopBuildPackageLocation="$(build.artifactStagingDirectory)\WebApp.Production.zip" /p:DeployIisAppPath="Default Web Site"'
-    platform: '$(buildPlatform)'
-    configuration: '$(buildConfigurationRelease)'
-  displayName: 'Build Production Server'
+# - task: VSBuild@1
+#   inputs:
+#     solution: 'MtgCustomDecksBuilder.Server/MtgCustomDecksBuilder.Server.csproj'
+#     msbuildArgs: '/p:DeployOnBuild=true /p:WebPublishMethod=Package /p:PackageAsSingleFile=true /p:SkipInvalidConfigurations=true /p:DesktopBuildPackageLocation="$(build.artifactStagingDirectory)\WebApp.Production.zip" /p:DeployIisAppPath="Default Web Site"'
+#     platform: '$(buildPlatform)'
+#     configuration: '$(buildConfigurationRelease)'
+#   displayName: 'Build Production Server'
+
+- script: |
+    dotnet publish MtgCustomDecksBuilder.Server/MtgCustomDecksBuilder.Server.csproj -c $(buildConfigurationRelease) -o $(Build.ArtifactStagingDirectory)/docker-server-production
+  displayName: 'Publish .NET Server for Docker (Production)'
 
 - task: VSTest@2
   inputs:
@@ -113,12 +121,12 @@ steps:
     artifactName: 'docker-client-production'
     publishLocation: 'Container'
 
-- task: ExtractFiles@1
-  displayName: 'Extract .NET Server Artifact (Staging)'
-  inputs:
-    archiveFilePatterns: '$(build.artifactStagingDirectory)/WebApp.Staging.zip'
-    destinationFolder: '$(Build.ArtifactStagingDirectory)/docker-server-staging'
-    cleanDestinationFolder: true
+# - task: ExtractFiles@1
+#   displayName: 'Extract .NET Server Artifact (Staging)'
+#   inputs:
+#     archiveFilePatterns: '$(build.artifactStagingDirectory)/WebApp.Staging.zip'
+#     destinationFolder: '$(Build.ArtifactStagingDirectory)/docker-server-staging'
+#     cleanDestinationFolder: true
 
 - task: CopyFiles@2
   displayName: 'Add Dockerfile to Server Context (Staging)'
@@ -133,12 +141,12 @@ steps:
     artifactName: 'docker-server-staging'
     publishLocation: 'Container'
 
-- task: ExtractFiles@1
-  displayName: 'Extract .NET Server Artifact (Production)'
-  inputs:
-    archiveFilePatterns: '$(build.artifactStagingDirectory)/WebApp.Production.zip'
-    destinationFolder: '$(Build.ArtifactStagingDirectory)/docker-server-production'
-    cleanDestinationFolder: true
+# - task: ExtractFiles@1
+#   displayName: 'Extract .NET Server Artifact (Production)'
+#   inputs:
+#     archiveFilePatterns: '$(build.artifactStagingDirectory)/WebApp.Production.zip'
+#     destinationFolder: '$(Build.ArtifactStagingDirectory)/docker-server-production'
+#     cleanDestinationFolder: true
 
 - task: CopyFiles@2
   displayName: 'Add Dockerfile to Server Context (Production)'
