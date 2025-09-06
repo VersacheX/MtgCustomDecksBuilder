@@ -110,7 +110,7 @@ steps:
 
 - task: PublishBuildArtifacts@1
   inputs:
-    pathToPublish: '$(Build.ArtifactStagingDirectory)/docker-client-staging'
+    pathToPublish: '$(Build.SourcesDirectory)/mtgcustomdecksbuilder.client/dist/mtgcustomdecksbuilder.client'
     artifactName: 'docker-client-staging'
     publishLocation: 'Container'
 
@@ -142,7 +142,7 @@ steps:
 
 - task: PublishBuildArtifacts@1
   inputs:
-    pathToPublish: '$(Build.ArtifactStagingDirectory)/docker-client-production'
+    pathToPublish: '$(Build.SourcesDirectory)/mtgcustomdecksbuilder.client/dist/mtgcustomdecksbuilder.client'
     artifactName: 'docker-client-production'
     publishLocation: 'Container'
 
