@@ -45,13 +45,13 @@ builder.Services.AddCors(options =>
 });
 
 // Add services to the container.
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseInMemoryDatabase(connectionString));
+//var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+builder.Services.AddDbContext<MtgDeckBuilderIdentityContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("MtgDeckBuilderIdentity")));
 
 builder.Services.AddDefaultIdentity<IdentityUser>(options =>
                 options.SignIn.RequireConfirmedAccount = true)
-    .AddEntityFrameworkStores<ApplicationDbContext>();
+    .AddEntityFrameworkStores<MtgDeckBuilderIdentityContext>();
 
 
 builder.Services.AddAuthentication(option =>
