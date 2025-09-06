@@ -97,7 +97,7 @@ steps:
 - task: CopyFiles@2
   displayName: 'Prepare Docker Context for Angular Client (Staging)'
   inputs:
-    SourceFolder: '$(Build.SourcesDirectory)/mtgcustomdecksbuilder.client/dist/mtgcustomdecksbuilder.client'
+    SourceFolder: '$(Build.SourcesDirectory)/mtgcustomdecksbuilder.client/dist/mtgcustomdecksbuilder.client/browser'
     Contents: '**'
     TargetFolder: '$(Build.SourcesDirectory)/mtgcustomdecksbuilder.client/dist/mtgcustomdecksbuilder.client'
 
@@ -130,7 +130,7 @@ steps:
 - task: CopyFiles@2
   displayName: 'Prepare Angular Build for Docker (Production)'
   inputs:
-    SourceFolder: '$(Build.SourcesDirectory)/mtgcustomdecksbuilder.client/dist/mtgcustomdecksbuilder.client'
+    SourceFolder: '$(Build.SourcesDirectory)/mtgcustomdecksbuilder.client/dist/mtgcustomdecksbuilder.client/browser'
     Contents: '**'
     TargetFolder: '$(Build.SourcesDirectory)/mtgcustomdecksbuilder.client/dist/mtgcustomdecksbuilder.client'
 - task: CopyFiles@2
