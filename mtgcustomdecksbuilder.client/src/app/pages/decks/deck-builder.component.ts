@@ -410,6 +410,17 @@ export class DeckBuilderComponent extends DetailComponent implements OnInit {
       });
   }
 
+  getCardImageUrl(card: any): string {
+    if (card.ImageUrl) {
+      return card.ImageUrl;
+    }
+    if (Array.isArray(card.ScryfallCardFaces) && card.ScryfallCardFaces.length > 0) {
+      console.log(card.ScryfallCardFaces);
+      return card.ScryfallCardFaces[0]?.ImageUris?.Normal || '';
+    }
+    return '';
+  }
+
   override ValidateSaveData() {
     return true;
   }

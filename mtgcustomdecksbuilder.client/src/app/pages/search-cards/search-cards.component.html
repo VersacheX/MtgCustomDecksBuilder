@@ -95,7 +95,7 @@
           <td >
             <div class="card-container" *ngIf="mtgCards">
               <img *ngFor="let card of orderedGroups[type]"
-                   [src]="card.ImageUrl"
+                   [src]="getCardImageUrl(card)"
                    [alt]="card.Name"
                    class="card-image"
                    cardImageHoverPopup [attr.data-card]="card | json"

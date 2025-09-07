@@ -12,7 +12,7 @@
           <td>
             <div class="card-container">
               <div style="text-align: center;" *ngFor="let card of orderedGroups[type]">
-                <img [src]="card.ImageUrl"
+                <img [src]="getCardImageUrl(card)"
                      [alt]="card.Name"
                      class="card-image"
                      cardImageHoverPopup [attr.data-card]="card | json"

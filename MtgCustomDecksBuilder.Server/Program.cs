@@ -207,6 +207,7 @@ using (var scope = app.Services.CreateScope())
             .Include(c => c.ScryfallCardLegalities)
             .Include(c => c.ScryfallCardPurchaseUris)
             .Include(c => c.ScryfallCardRelatedUris)
+            .Include(c => c.ScryfallCardFaces)
             .OrderBy(x => x.Id) // Ensure stable ordering
             .Skip(i)
             .Take(chunkSize)

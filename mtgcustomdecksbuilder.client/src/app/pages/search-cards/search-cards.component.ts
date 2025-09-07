@@ -172,4 +172,14 @@ export class SearchCardsComponent extends ListComponent implements OnInit {
 
     return orderedGroups;
   }
+
+  getCardImageUrl(card: any): string {
+    if (card.ImageUrl) {
+      return card.ImageUrl;
+    }
+    if (Array.isArray(card.ScryfallCardFaces) && card.ScryfallCardFaces.length > 0) {
+      return card.ScryfallCardFaces[0]?.ImageUris?.Normal || '';
+    }
+    return '';
+  }
 }
