@@ -189,20 +189,37 @@ using (var scope = app.Services.CreateScope())
     var scryfallSets = masterContext.ScryfallMtgSets.ToList();
     cache.Set("ScryfallSetsCache", scryfallSets);
 
-    var scryfallCards = masterContext.ScryfallCards.Where(x=> x.Object != null && x.Object.ToLower() == "card" 
-                                                            && x.Games != null && x.Games.ToLower().Contains("paper")
-                                                            && x.OracleId != null)
-        .Include(c => c.ScryfallCardImageUris)
-        .Include(c => c.ScryfallCardLegalities)
-        .Include(c => c.ScryfallCardPurchaseUris)
-        .Include(c => c.ScryfallCardRelatedUris)
-        .ToList();
+    var allCards = new List<ScryfallCard>();
+    int chunkSize = 10000;
+    int totalCount = masterContext.ScryfallCards
+        .Count(x => x.Object != null && x.Object.ToLower() == "card"
+                 && x.Games != null && x.Games.ToLower().Contains("paper")
+                 && x.OracleId != null);
 
-    cache.Set("ScryfallCardsCache", scryfallCards);
+    for (int i = 0; i < totalCount; i += chunkSize)
+    {
+        var chunk = masterContext.ScryfallCards
+            .AsNoTracking()
+            .Where(x => x.Object != null && x.Object.ToLower() == "card"
+                     && x.Games != null && x.Games.ToLower().Contains("paper")
+                     && x.OracleId != null)
+            .Include(c => c.ScryfallCardImageUris)
+            .Include(c => c.ScryfallCardLegalities)
+            .Include(c => c.ScryfallCardPurchaseUris)
+            .Include(c => c.ScryfallCardRelatedUris)
+            .OrderBy(x => x.Id) // Ensure stable ordering
+            .Skip(i)
+            .Take(chunkSize)
+            .ToList();
+
+        allCards.AddRange(chunk);
+    }
+
+    cache.Set("ScryfallCardsCache", allCards);
 
     var variantList = new Dictionary<string, List<ScryfallMtgSet>>();
 
-    foreach (var card in scryfallCards)
+    foreach (var card in allCards)
     {
         var set = scryfallSets.FirstOrDefault(x => x.Id.ToString() == card.SetId);
         if (set != null && card.OracleId != null) 
@@ -217,7 +234,7 @@ using (var scope = app.Services.CreateScope())
     cache.Set("ScryfallCardVariantCache", variantList);
 
     // After loading ScryfallCardsCache and ScryfallSetsCache
-    var mtgCardDtos = scryfallCards
+    var mtgCardDtos = allCards
         .Select(card => MtgCardDto.FromScryfallEntity(card, cache))
         .ToList();
 
