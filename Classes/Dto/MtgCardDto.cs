@@ -46,6 +46,7 @@ namespace BObj.Dto
         public string? Watermark { get; set; }
         public ICollection<MtgCardLegalityDto>? MtgCardLegalities { get; set; }
         public ICollection<MtgCardSetDto>? MtgCardSets { get; set; }
+        public ICollection<ScryfallCardFaceDto>? ScryfallCardFaces { get; set; }
 
         public string? EdhrecIncludeStats { get; set; }
         public decimal? TcgPlayerMarketValue { get; set; }
@@ -201,6 +202,32 @@ namespace BObj.Dto
                                             .ToList(),
                 // Sets
                 MtgCardSets = existSets.Select(MtgCardSetDto.FromScryfallEntity).ToList(),
+                ScryfallCardFaces = card.ScryfallCardFaces.Select(face => new ScryfallCardFaceDto
+                {
+                    ScryfallCardFacePK = face.ScryfallCardFacePk,
+                    ScryfallCardFK = face.ScryfallCardFk,
+                    Object = face.Object,
+                    Name = face.Name,
+                    Mana_Cost = face.ManaCost,
+                    Type_Line = face.TypeLine,
+                    Oracle_Text = face.OracleText,
+                    Colors = face.Colors?.Split(',').ToArray(),
+                    ColorIndicator = face.ColorIndicator?.Split(',').ToArray(),
+                    Power = face.Power,
+                    Toughness = face.Toughness,
+                    Artist = face.Artist,
+                    ArtistId = face.ArtistId,
+                    IllustrationId = face.IllustrationId,
+                    ImageUris = new ScryfallCardImageUris
+                    {
+                        Small = face.Small,
+                        Normal = face.Normal,
+                        Large = face.Large,
+                        Png = face.Png,
+                        Art_Crop = face.ArtCrop,
+                        Border_Crop = face.BorderCrop
+                    }
+                }).ToList()
             };
         }
 

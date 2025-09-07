@@ -26,7 +26,16 @@ export class CardImageHoverPopupDirective implements OnDestroy {
 
   private createPopup() {
     const card = this.el.nativeElement.getAttribute('data-card');
-    const imageUrl = JSON.parse(card).ImageUrl;
+    const cardJson = JSON.parse(card)
+
+    let imageUrl = cardJson.ImageUrl;
+
+    if (!imageUrl && Array.isArray(cardJson.ScryfallCardFaces) && cardJson.ScryfallCardFaces.length > 0) {
+      const firstFace = cardJson.ScryfallCardFaces[0];
+      if (firstFace.ImageUris && firstFace.ImageUris.Normal) {
+        imageUrl = firstFace.ImageUris.Normal;
+      }
+    }
 
     this.popup = this.renderer.createElement('img');
     this.renderer.setStyle(this.popup, 'position', 'absolute');
