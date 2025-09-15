@@ -32,8 +32,8 @@ export class CardImageHoverPopupDirective implements OnDestroy {
 
     if (!imageUrl && Array.isArray(cardJson.ScryfallCardFaces) && cardJson.ScryfallCardFaces.length > 0) {
       const firstFace = cardJson.ScryfallCardFaces[0];
-      if (firstFace.ImageUris && firstFace.ImageUris.Normal) {
-        imageUrl = firstFace.ImageUris.Normal;
+      if (firstFace.Image_Uris && firstFace.Image_Uris.Normal) {
+        imageUrl = firstFace.Image_Uris.Normal;
       }
     }
 

@@ -28,7 +28,7 @@ export class SuggestedComboModalComponent {
       return card.ImageUrl;
     }
     if (Array.isArray(card.ScryfallCardFaces) && card.ScryfallCardFaces.length > 0) {
-      return card.ScryfallCardFaces[0]?.ImageUris?.Normal || '';
+      return card.ScryfallCardFaces[0]?.Image_Uris?.Normal || '';
     }
     return '';
   }

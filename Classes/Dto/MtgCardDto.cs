@@ -212,13 +212,13 @@ namespace BObj.Dto
                     Type_Line = face.TypeLine,
                     Oracle_Text = face.OracleText,
                     Colors = face.Colors?.Split(',').ToArray(),
-                    ColorIndicator = face.ColorIndicator?.Split(',').ToArray(),
+                    Color_Indicator = face.ColorIndicator?.Split(',').ToArray(),
                     Power = face.Power,
                     Toughness = face.Toughness,
                     Artist = face.Artist,
-                    ArtistId = face.ArtistId,
-                    IllustrationId = face.IllustrationId,
-                    ImageUris = new ScryfallCardImageUris
+                    Artist_Id = face.ArtistId,
+                    Illustration_Id = face.IllustrationId,
+                    Image_Uris = new ScryfallCardImageUris
                     {
                         Small = face.Small,
                         Normal = face.Normal,
