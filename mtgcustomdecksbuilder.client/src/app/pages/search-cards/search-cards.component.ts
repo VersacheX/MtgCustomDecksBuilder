@@ -177,8 +177,9 @@ export class SearchCardsComponent extends ListComponent implements OnInit {
     if (card.ImageUrl) {
       return card.ImageUrl;
     }
+    console.log(card)
     if (Array.isArray(card.ScryfallCardFaces) && card.ScryfallCardFaces.length > 0) {
-      return card.ScryfallCardFaces[0]?.ImageUris?.Normal || '';
+      return card.ScryfallCardFaces[0]?.Image_Uris?.Normal || '';
     }
     return '';
   }

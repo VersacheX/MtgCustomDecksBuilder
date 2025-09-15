@@ -416,7 +416,7 @@ export class DeckBuilderComponent extends DetailComponent implements OnInit {
     }
     if (Array.isArray(card.ScryfallCardFaces) && card.ScryfallCardFaces.length > 0) {
       console.log(card.ScryfallCardFaces);
-      return card.ScryfallCardFaces[0]?.ImageUris?.Normal || '';
+      return card.ScryfallCardFaces[0]?.Image_Uris?.Normal || '';
     }
     return '';
   }

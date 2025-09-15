@@ -1,6 +1,6 @@
 ﻿using BObj.External;
+using Newtonsoft.Json;
 using Persistence.Schema;
-
 namespace BObj.Scryfall
 {
     public class ScryfallCardDto
@@ -172,13 +172,13 @@ namespace BObj.Scryfall
                     Type_Line = face.TypeLine,
                     Oracle_Text = face.OracleText,
                     Colors = face.Colors?.Split(',').ToArray(),
-                    ColorIndicator = face.ColorIndicator?.Split(',').ToArray(),
+                    Color_Indicator = face.ColorIndicator?.Split(',').ToArray(),
                     Power = face.Power,
                     Toughness = face.Toughness,
                     Artist = face.Artist,
-                    ArtistId = face.ArtistId,
-                    IllustrationId = face.IllustrationId,
-                    ImageUris = new ScryfallCardImageUris
+                    Artist_Id = face.ArtistId,
+                    Illustration_Id = face.IllustrationId,
+                    Image_Uris = new ScryfallCardImageUris
                     {
                         Small = face.Small,
                         Normal = face.Normal,
@@ -390,18 +390,18 @@ namespace BObj.Scryfall
                 TypeLine = faceDto.Type_Line,
                 OracleText = faceDto.Oracle_Text,
                 Colors = string.Join(",", faceDto.Colors ?? new string[0]),
-                ColorIndicator = string.Join(",", faceDto.ColorIndicator ?? new string[0]),
+                ColorIndicator = string.Join(",", faceDto.Color_Indicator ?? new string[0]),
                 Power = faceDto.Power,
                 Toughness = faceDto.Toughness,
                 Artist = faceDto.Artist,
-                ArtistId = faceDto.ArtistId,
-                IllustrationId = faceDto.IllustrationId,
-                Small = faceDto.ImageUris?.Small,
-                Normal = faceDto.ImageUris?.Normal,
-                Large = faceDto.ImageUris?.Large,
-                Png = faceDto.ImageUris?.Png,
-                ArtCrop = faceDto.ImageUris?.Art_Crop,
-                BorderCrop = faceDto.ImageUris?.Border_Crop
+                ArtistId = faceDto.Artist_Id,
+                IllustrationId = faceDto.Illustration_Id,
+                Small = faceDto.Image_Uris?.Small,
+                Normal = faceDto.Image_Uris?.Normal,
+                Large = faceDto.Image_Uris?.Large,
+                Png = faceDto.Image_Uris?.Png,
+                ArtCrop = faceDto.Image_Uris?.Art_Crop,
+                BorderCrop = faceDto.Image_Uris?.Border_Crop
             }).ToList();
 
             if (existId.HasValue)
@@ -548,13 +548,13 @@ namespace BObj.Scryfall
         public string? Type_Line { get; set; }
         public string? Oracle_Text { get; set; }
         public string?[]? Colors { get; set; }
-        public string?[]? ColorIndicator { get; set; }
+        public string?[]? Color_Indicator { get; set; }
         public string? Power { get; set; }
         public string? Toughness { get; set; }
         public string? Artist { get; set; }
-        public string? ArtistId { get; set; }
-        public string? IllustrationId { get; set; }
-        public ScryfallCardImageUris? ImageUris { get; set; }
+        public string? Artist_Id { get; set; }
+        public string? Illustration_Id { get; set; }
+        public ScryfallCardImageUris? Image_Uris { get; set; }
     }
 
     public class ScryfallCardImageUris

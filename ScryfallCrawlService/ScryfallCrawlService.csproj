@@ -16,6 +16,11 @@
   <ItemGroup>
     <Content Remove="currentScryfallCardBulk.json" />
     <Content Remove="currentScryfallCardBulk.state.json" />
+    <Content Remove="ScryfallCrawlState.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Remove="next_run.txt" />
   </ItemGroup>
 
   <ItemGroup>

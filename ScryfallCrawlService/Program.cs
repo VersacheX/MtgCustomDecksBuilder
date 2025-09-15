@@ -24,9 +24,12 @@ builder.Services.AddMemoryCache();
 
 builder.Services.AddScoped<BulkDataLoaderService>();
 
+builder.Services.AddScoped<ScryfallSetWorker>();
+builder.Services.AddScoped<ScryfallBulkDataWorker>();
+
 // Register your worker
-builder.Services.AddHostedService<ScryfallSetWorker>();
-builder.Services.AddHostedService<ScryfallBulkDataWorker>();
+builder.Services.AddHostedService<ScryfallCoordinatorWorker>();
+//builder.Services.AddHostedService<ScryfallBulkDataWorker>();
 
 // FIX: Use builder.Host.UseWindowsService() instead of builder.UseWindowsService()
 builder.Services.AddWindowsService();

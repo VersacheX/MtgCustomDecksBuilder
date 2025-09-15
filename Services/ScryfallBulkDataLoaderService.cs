@@ -25,31 +25,144 @@ namespace MtgDeckBuilderServices
         }
 
         internal class BulkState { public DateTime NextRun { get; set; } public int Index { get; set; } }
-        public async Task LoadBulkDataAsync(bool downloadFile, CancellationToken cancellationToken)
+        //public async Task LoadBulkDataAsync_old(bool downloadFile, CancellationToken cancellationToken)
+        //{
+        //    string bulkDataFile = "currentScryfallCardBulk.json";
+        //    string stateFile = "currentScryfallCardBulk.state.json";
+        //    int batchSize = 500;
+        //    DateTime now = DateTime.UtcNow;
+
+        //    // Load state
+        //    BulkState state = new BulkState { NextRun = DateTime.MinValue, Index = 0 };
+        //    if (File.Exists(stateFile))
+        //    {
+        //        try
+        //        {
+        //            var stateJson = await File.ReadAllTextAsync(stateFile, cancellationToken);
+        //            state = JsonConvert.DeserializeObject<BulkState>(stateJson) ?? state;
+        //        }
+        //        catch
+        //        {
+        //            // If state file is corrupt, start fresh
+        //            state = new BulkState { NextRun = DateTime.MinValue, Index = 0 };
+        //        }
+        //    }
+
+        //    // Download if next run date reached or file missing
+        //    if (!File.Exists(bulkDataFile) || downloadFile)
+        //    {
+        //        string bulkDataUrl = "https://api.scryfall.com/bulk-data";
+        //        using (HttpClient client = _httpClientFactory.CreateClient())
+        //        {
+        //            SetDefaultRequestHeaders(client);
+
+        //            HttpResponseMessage response = await client.GetAsync(bulkDataUrl, cancellationToken);
+        //            response.EnsureSuccessStatusCode();
+
+        //            string responseBody = await DecompressResponseAsync(response.Content);
+        //            JObject bulkData = JObject.Parse(responseBody);
+
+        //            var defaultCardsData = bulkData["data"].FirstOrDefault(d => d["type"].ToString() == "all_cards");
+        //            if (defaultCardsData != null)
+        //            {
+        //                string downloadUrl = defaultCardsData["download_uri"].ToString();
+        //                HttpResponseMessage bulkDataResponse = await client.GetAsync(downloadUrl, cancellationToken);
+        //                bulkDataResponse.EnsureSuccessStatusCode();
+
+        //                using var decompressed = await GetDecompressedCardResponseStreamAsync(bulkDataResponse.Content);
+        //                using var reader = new StreamReader(decompressed);
+        //                using var writer = new StreamWriter(bulkDataFile, false, Encoding.UTF8);
+        //                char[] buffer = new char[81920];
+        //                int read;
+        //                while ((read = await reader.ReadAsync(buffer, 0, buffer.Length)) > 0)
+        //                {
+        //                    cancellationToken.ThrowIfCancellationRequested();
+        //                    await writer.WriteAsync(buffer, 0, read);
+        //                }
+        //                await writer.FlushAsync();
+
+        //                // Reset index
+        //                state.Index = 0;                        
+        //                await File.WriteAllTextAsync(stateFile, JsonConvert.SerializeObject(state), cancellationToken);
+        //            }
+        //            else
+        //            {
+        //                Console.WriteLine("Default cards bulk data not found.");
+        //                return;
+        //            }
+        //        }
+        //    }
+
+        //    // Streaming and batch processing
+        //    using var fileStream = File.OpenRead(bulkDataFile);
+        //    using var streamReader = new StreamReader(fileStream, Encoding.UTF8);
+        //    using var jsonReader = new JsonTextReader(streamReader);
+
+        //    var serializer = new JsonSerializer();
+        //    var batch = new List<ScryfallCardDto>(batchSize);
+        //    int currentIndex = 0;
+
+        //    try
+        //    {
+        //        while (await jsonReader.ReadAsync(cancellationToken))
+        //        {
+        //            cancellationToken.ThrowIfCancellationRequested();
+
+        //            if (jsonReader.TokenType == JsonToken.StartObject)
+        //            {
+        //                currentIndex++;
+        //                if (currentIndex <= state.Index)
+        //                    continue;
+
+        //                var card = serializer.Deserialize<ScryfallCardDto>(jsonReader);
+                        
+        //                if(card.Id != null)
+        //                    batch.Add(card);
+
+        //                if (batch.Count == batchSize)
+        //                {
+        //                    ApplyChangesToBatch(batch);
+
+        //                    _masterContext.SaveChanges();
+        //                    _masterContext.ChangeTracker.Clear();
+
+        //                    // Save state after each batch
+        //                    state.Index = currentIndex;
+        //                    await File.WriteAllTextAsync(stateFile, JsonConvert.SerializeObject(state), cancellationToken);
+        //                    batch.Clear();
+        //                }
+        //            }
+        //        }
+
+        //        // Process any remaining cards
+        //        if (batch.Count > 0)
+        //        {
+        //            ApplyChangesToBatch(batch);
+
+        //            _masterContext.SaveChanges();
+        //            _masterContext.ChangeTracker.Clear();
+        //            state.Index = currentIndex;
+        //            await File.WriteAllTextAsync(stateFile, JsonConvert.SerializeObject(state), cancellationToken);
+        //        }
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        state.Index = currentIndex;
+        //        await File.WriteAllTextAsync(stateFile, JsonConvert.SerializeObject(state), cancellationToken);
+
+        //        await LogExceptionToDatabaseAsync(ex, currentIndex);
+        //        throw;
+        //    }
+        //}
+
+        public async Task<int> LoadBulkDataAsync(int startIndex, bool downloadFresh, CancellationToken cancellationToken)
         {
             string bulkDataFile = "currentScryfallCardBulk.json";
-            string stateFile = "currentScryfallCardBulk.state.json";
             int batchSize = 500;
-            DateTime now = DateTime.UtcNow;
+            int currentIndex = 0;
 
-            // Load state
-            BulkState state = new BulkState { NextRun = DateTime.MinValue, Index = 0 };
-            if (File.Exists(stateFile))
-            {
-                try
-                {
-                    var stateJson = await File.ReadAllTextAsync(stateFile, cancellationToken);
-                    state = JsonConvert.DeserializeObject<BulkState>(stateJson) ?? state;
-                }
-                catch
-                {
-                    // If state file is corrupt, start fresh
-                    state = new BulkState { NextRun = DateTime.MinValue, Index = 0 };
-                }
-            }
-
-            // Download if next run date reached or file missing
-            if (!File.Exists(bulkDataFile) || downloadFile)
+            // Download fresh data if requested
+            if (downloadFresh || !File.Exists(bulkDataFile))
             {
                 string bulkDataUrl = "https://api.scryfall.com/bulk-data";
                 using (HttpClient client = _httpClientFactory.CreateClient())
@@ -80,17 +193,14 @@ namespace MtgDeckBuilderServices
                             await writer.WriteAsync(buffer, 0, read);
                         }
                         await writer.FlushAsync();
-
-                        // Reset index
-                        state.Index = 0;                        
-                        await File.WriteAllTextAsync(stateFile, JsonConvert.SerializeObject(state), cancellationToken);
                     }
                     else
                     {
-                        Console.WriteLine("Default cards bulk data not found.");
-                        return;
+                        throw new InvalidOperationException("Default cards bulk data not found.");
                     }
                 }
+                // Reset index if fresh download
+                startIndex = 0;
             }
 
             // Streaming and batch processing
@@ -100,7 +210,6 @@ namespace MtgDeckBuilderServices
 
             var serializer = new JsonSerializer();
             var batch = new List<ScryfallCardDto>(batchSize);
-            int currentIndex = 0;
 
             try
             {
@@ -111,11 +220,12 @@ namespace MtgDeckBuilderServices
                     if (jsonReader.TokenType == JsonToken.StartObject)
                     {
                         currentIndex++;
-                        if (currentIndex <= state.Index)
+                        if (currentIndex <= startIndex)
                             continue;
 
                         var card = serializer.Deserialize<ScryfallCardDto>(jsonReader);
-                        if(card.Id != null)
+
+                        if (card.Id != null)
                             batch.Add(card);
 
                         if (batch.Count == batchSize)
@@ -125,9 +235,7 @@ namespace MtgDeckBuilderServices
                             _masterContext.SaveChanges();
                             _masterContext.ChangeTracker.Clear();
 
-                            // Save state after each batch
-                            state.Index = currentIndex;
-                            await File.WriteAllTextAsync(stateFile, JsonConvert.SerializeObject(state), cancellationToken);
+                            // Let the coordinator persist currentIndex as needed
                             batch.Clear();
                         }
                     }
@@ -140,18 +248,23 @@ namespace MtgDeckBuilderServices
 
                     _masterContext.SaveChanges();
                     _masterContext.ChangeTracker.Clear();
-                    state.Index = currentIndex;
-                    await File.WriteAllTextAsync(stateFile, JsonConvert.SerializeObject(state), cancellationToken);
                 }
+
+                currentIndex = 0;
+            }
+            catch (OperationCanceledException ex)
+            {
+                await LogExceptionToDatabaseAsync(ex, currentIndex);
+                throw new BulkWorkerException("Bulk data loading failed", currentIndex, ex);
             }
             catch (Exception ex)
             {
-                state.Index = currentIndex;
-                await File.WriteAllTextAsync(stateFile, JsonConvert.SerializeObject(state), cancellationToken);
-
                 await LogExceptionToDatabaseAsync(ex, currentIndex);
-                throw;
+                throw new BulkWorkerException("Bulk data loading failed", currentIndex, ex);
             }
+
+            // Return the last processed index so the coordinator can persist it
+            return currentIndex;
         }
 
         private void ApplyChangesToBatch(List<ScryfallCardDto>? batch)
@@ -221,6 +334,8 @@ namespace MtgDeckBuilderServices
                             if (existFace != null)
                             {
                                 ApplyChanges(existFace, currentFace, _masterContext);
+
+                                //apply changes doesn't save lists so we need to go through image_uris
                             }
                             else
                             {
