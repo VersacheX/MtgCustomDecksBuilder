@@ -3,15 +3,18 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using MtgCustomDecksBuilder.Server.Schema.ApplicationDbContext;
 using MtgCustomDecksBuilder.Server.Services;
 using MtgCustomDecksBuilder.Server.Tools;
 using MtgDeckBuilderServices;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using Newtonsoft.Json.Serialization;
 using Persistence.Schema;
 using System.Net;
+using System.Numerics;
 using System.Text;
 using System.Text.Json.Serialization;
 
@@ -189,10 +192,16 @@ using (var scope = app.Services.CreateScope())
     var scryfallSets = masterContext.ScryfallMtgSets.ToList();
     cache.Set("ScryfallSetsCache", scryfallSets);
 
+    List<string> excludedLayouts = new List<string>
+    {
+        "token","art_series","host","augment","scheme","emblem","planar","vanguard","double_faced_token"
+    };
+
     var allCards = new List<ScryfallCard>();
     int chunkSize = 10000;
     int totalCount = masterContext.ScryfallCards
         .Count(x => x.Object != null && x.Object.ToLower() == "card"
+                 && !excludedLayouts.Contains(x.Layout != null ? x.Layout.ToLower() : "")
                  && x.Games != null && x.Games.ToLower().Contains("paper")
                  && x.OracleId != null);
 
@@ -201,6 +210,7 @@ using (var scope = app.Services.CreateScope())
         var chunk = masterContext.ScryfallCards
             .AsNoTracking()
             .Where(x => x.Object != null && x.Object.ToLower() == "card"
+                     && !excludedLayouts.Contains(x.Layout != null ? x.Layout.ToLower() : "")
                      && x.Games != null && x.Games.ToLower().Contains("paper")
                      && x.OracleId != null)
             .Include(c => c.ScryfallCardImageUris)

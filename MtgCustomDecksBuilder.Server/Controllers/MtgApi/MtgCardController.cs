@@ -28,173 +28,173 @@ namespace MtgCustomDecksBuilder.Server.Controllers
             _cache = cache;
         }
 
-        [HttpPost]
-        public async Task<IActionResult> GetMtgCardsByCriteria_old(MtgCardSearchCriteria criteria)
-        {
-            List<MtgCardDto> resultList = new List<MtgCardDto>();
+        //[HttpPost]
+        //public async Task<IActionResult> GetMtgCardsByCriteria_old(MtgCardSearchCriteria criteria)
+        //{
+        //    List<MtgCardDto> resultList = new List<MtgCardDto>();
 
-            try
-            {
-                // Retrieve cached data
-                if (!_cache.TryGetValue("MtgCardsCache", out List<MtgCard> cachedMtgCards))
-                {
-                    return BadRequest("Cache not found");
-                }
+        //    try
+        //    {
+        //        // Retrieve cached data
+        //        if (!_cache.TryGetValue("MtgCardsCache", out List<MtgCard> cachedMtgCards))
+        //        {
+        //            return BadRequest("Cache not found");
+        //        }
 
-                var predicate = BuildPredicate_old(criteria);
-                var query = cachedMtgCards.AsQueryable();
-                query = query.Where(predicate);
-                query = query.Where(x => (criteria.Homebrew != null ? criteria.Homebrew.IsCardLegal(x, _cache) : true));
+        //        var predicate = BuildPredicate_old(criteria);
+        //        var query = cachedMtgCards.AsQueryable();
+        //        query = query.Where(predicate);
+        //        query = query.Where(x => (criteria.Homebrew != null ? criteria.Homebrew.IsCardLegal(x, _cache) : true));
                 
-                var ignoredNames = criteria.IgnoredCardList?.Select(card => card.Name.ToLower()).ToList();
-                if (ignoredNames != null && ignoredNames.Any())
-                {
-                    query = query.Where(card => !ignoredNames.Contains(card.Name.ToLower()));
-                }
+        //        var ignoredNames = criteria.IgnoredCardList?.Select(card => card.Name.ToLower()).ToList();
+        //        if (ignoredNames != null && ignoredNames.Any())
+        //        {
+        //            query = query.Where(card => !ignoredNames.Contains(card.Name.ToLower()));
+        //        }
 
 
-                if (criteria.ColorIdentity?.Length > 0)
-                {
-                    var legalIdentitiesSet = new HashSet<string>(criteria.ColorIdentity);
+        //        if (criteria.ColorIdentity?.Length > 0)
+        //        {
+        //            var legalIdentitiesSet = new HashSet<string>(criteria.ColorIdentity);
 
-                    // Preprocess the cards to create a list of sets for ColorIdentity
-                    var preprocessedCards = query.ToList().Select(card => new
-                    {
-                        Card = card,
-                        ColorIdentitySet = new HashSet<string>(card.ColorIdentity.Split(','))
-                    }).ToList();
+        //            // Preprocess the cards to create a list of sets for ColorIdentity
+        //            var preprocessedCards = query.ToList().Select(card => new
+        //            {
+        //                Card = card,
+        //                ColorIdentitySet = new HashSet<string>(card.ColorIdentity.Split(','))
+        //            }).ToList();
 
-                    // Filter the preprocessed cards
-                    var filteredCards = preprocessedCards
-                        .Where(pc => pc.ColorIdentitySet.All(cardColor => cardColor == string.Empty || legalIdentitiesSet.Contains(cardColor)))
-                        .Select(pc => pc.Card)
-                        .ToList();
+        //            // Filter the preprocessed cards
+        //            var filteredCards = preprocessedCards
+        //                .Where(pc => pc.ColorIdentitySet.All(cardColor => cardColor == string.Empty || legalIdentitiesSet.Contains(cardColor)))
+        //                .Select(pc => pc.Card)
+        //                .ToList();
 
-                    // Filter the original query based on the filtered cards
-                    query = query.Where(card => filteredCards.Contains(card));
-                }
-                else
-                    query = query.Where(card => string.IsNullOrWhiteSpace(card.ColorIdentity));
+        //            // Filter the original query based on the filtered cards
+        //            query = query.Where(card => filteredCards.Contains(card));
+        //        }
+        //        else
+        //            query = query.Where(card => string.IsNullOrWhiteSpace(card.ColorIdentity));
 
 
-                resultList = query.GroupBy(x => x.Name)
-                .Select(x => x.FirstOrDefault())
-                .Distinct()
-                .Take(5000)
-                .Select(x => MtgCardDto.FromEntity(x, _cache))
-                .ToList();
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(ex.Message);
-            }
+        //        resultList = query.GroupBy(x => x.Name)
+        //        .Select(x => x.FirstOrDefault())
+        //        .Distinct()
+        //        .Take(5000)
+        //        .Select(x => MtgCardDto.FromEntity(x, _cache))
+        //        .ToList();
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        return BadRequest(ex.Message);
+        //    }
 
-            return Ok(resultList);
-        }
+        //    return Ok(resultList);
+        //}
 
-        private static Expression<Func<MtgCard, bool>> BuildPredicate_old(MtgCardSearchCriteria criteria)
-        {
-            var predicate = PredicateBuilder.New<MtgCard>(true);
+        //private static Expression<Func<MtgCard, bool>> BuildPredicate_old(MtgCardSearchCriteria criteria)
+        //{
+        //    var predicate = PredicateBuilder.New<MtgCard>(true);
 
-            if (!string.IsNullOrWhiteSpace(criteria.Name))
-            {
-                predicate = predicate.And(x => x.Name.ToLower().Contains(criteria.Name.ToLower()));
-            }
+        //    if (!string.IsNullOrWhiteSpace(criteria.Name))
+        //    {
+        //        predicate = predicate.And(x => x.Name.ToLower().Contains(criteria.Name.ToLower()));
+        //    }
 
-            if (!string.IsNullOrWhiteSpace(criteria.SetType))
-            {
-                predicate = predicate.And(x => x.MtgCardSets.Any(y => y.MtgSetFkNavigation.Type == criteria.SetType && y.MtgSetFkNavigation.Code == x.Set));
-            }
+        //    if (!string.IsNullOrWhiteSpace(criteria.SetType))
+        //    {
+        //        predicate = predicate.And(x => x.MtgCardSets.Any(y => y.MtgSetFkNavigation.Type == criteria.SetType && y.MtgSetFkNavigation.Code == x.Set));
+        //    }
 
-            if (criteria.SetFromDate != null)
-            {
-                predicate = predicate.And(x => x.MtgCardSets.Any(y => y.MtgSetFkNavigation.ReleaseDate >= criteria.SetFromDate && y.MtgSetFkNavigation.Code == x.Set));
-            }
+        //    if (criteria.SetFromDate != null)
+        //    {
+        //        predicate = predicate.And(x => x.MtgCardSets.Any(y => y.MtgSetFkNavigation.ReleaseDate >= criteria.SetFromDate && y.MtgSetFkNavigation.Code == x.Set));
+        //    }
 
-            if (criteria.SetToDate != null)
-            {
-                predicate = predicate.And(x => x.MtgCardSets.Any(y => y.MtgSetFkNavigation.ReleaseDate <= criteria.SetToDate && y.MtgSetFkNavigation.Code == x.Set));
-            }
+        //    if (criteria.SetToDate != null)
+        //    {
+        //        predicate = predicate.And(x => x.MtgCardSets.Any(y => y.MtgSetFkNavigation.ReleaseDate <= criteria.SetToDate && y.MtgSetFkNavigation.Code == x.Set));
+        //    }
 
-            if (criteria.Legality != null)
-            {
-                predicate = predicate.And(x => x.MtgCardLegalities.Any(y => y.Format == criteria.Legality && (y.Legality == "Legal" || y.Legality == "Restricted")));
-            }
+        //    if (criteria.Legality != null)
+        //    {
+        //        predicate = predicate.And(x => x.MtgCardLegalities.Any(y => y.Format == criteria.Legality && (y.Legality == "Legal" || y.Legality == "Restricted")));
+        //    }
 
-            if (!string.IsNullOrWhiteSpace(criteria.Text))
-            {
-                var textQueries = Regex.Matches(criteria.Text, @"[\""].+?[\""]|[^ ]+")
-                                       .Cast<Match>()
-                                       .Select(m => m.Value.Replace("\"", "").ToLower())
-                                       .ToArray();
+        //    if (!string.IsNullOrWhiteSpace(criteria.Text))
+        //    {
+        //        var textQueries = Regex.Matches(criteria.Text, @"[\""].+?[\""]|[^ ]+")
+        //                               .Cast<Match>()
+        //                               .Select(m => m.Value.Replace("\"", "").ToLower())
+        //                               .ToArray();
 
-                foreach (var query in textQueries)
-                {
-                    predicate = predicate.And(x => x.Text != null && x.Text.ToLower().Contains(query));
-                }
-            }
+        //        foreach (var query in textQueries)
+        //        {
+        //            predicate = predicate.And(x => x.Text != null && x.Text.ToLower().Contains(query));
+        //        }
+        //    }
 
-            if (!string.IsNullOrWhiteSpace(criteria.IgnoreText))
-            {
-                var textQueries = Regex.Matches(criteria.IgnoreText, @"[\""].+?[\""]|[^ ]+")
-                                       .Cast<Match>()
-                                       .Select(m => m.Value.Replace("\"", "").ToLower())
-                                       .ToArray();
+        //    if (!string.IsNullOrWhiteSpace(criteria.IgnoreText))
+        //    {
+        //        var textQueries = Regex.Matches(criteria.IgnoreText, @"[\""].+?[\""]|[^ ]+")
+        //                               .Cast<Match>()
+        //                               .Select(m => m.Value.Replace("\"", "").ToLower())
+        //                               .ToArray();
 
-                foreach (var query in textQueries)
-                {
-                    predicate = predicate.And(x => string.IsNullOrWhiteSpace(x.Text) || (!string.IsNullOrWhiteSpace(x.Text) && !x.Text.ToLower().Contains(query)));
-                }
-            }
+        //        foreach (var query in textQueries)
+        //        {
+        //            predicate = predicate.And(x => string.IsNullOrWhiteSpace(x.Text) || (!string.IsNullOrWhiteSpace(x.Text) && !x.Text.ToLower().Contains(query)));
+        //        }
+        //    }
 
-            if (!string.IsNullOrWhiteSpace(criteria.CardType))
-            {
-                var textQueries = Regex.Matches(criteria.CardType, @"[\""].+?[\""]|[^ ]+")
-                                       .Cast<Match>()
-                                       .Select(m => m.Value.Replace("\"", "").ToLower())
-                                       .ToArray();
+        //    if (!string.IsNullOrWhiteSpace(criteria.CardType))
+        //    {
+        //        var textQueries = Regex.Matches(criteria.CardType, @"[\""].+?[\""]|[^ ]+")
+        //                               .Cast<Match>()
+        //                               .Select(m => m.Value.Replace("\"", "").ToLower())
+        //                               .ToArray();
 
-                foreach (var query in textQueries)
-                {
-                    predicate = predicate.And(x => x.Type != null && x.Type.ToLower().Contains(query));
-                }
-            }
+        //        foreach (var query in textQueries)
+        //        {
+        //            predicate = predicate.And(x => x.Type != null && x.Type.ToLower().Contains(query));
+        //        }
+        //    }
 
-            if (!string.IsNullOrWhiteSpace(criteria.CardSubType))
-            {
-                var textQueries = Regex.Matches(criteria.CardSubType, @"[\""].+?[\""]|[^ ]+")
-                                       .Cast<Match>()
-                                       .Select(m => m.Value.Replace("\"", "").ToLower())
-                                       .ToArray();
+        //    if (!string.IsNullOrWhiteSpace(criteria.CardSubType))
+        //    {
+        //        var textQueries = Regex.Matches(criteria.CardSubType, @"[\""].+?[\""]|[^ ]+")
+        //                               .Cast<Match>()
+        //                               .Select(m => m.Value.Replace("\"", "").ToLower())
+        //                               .ToArray();
 
-                foreach (var query in textQueries)
-                {
-                    predicate = predicate.And(x => x.SubTypes != null && x.SubTypes.ToLower().Contains(query));
-                }
-            }
+        //        foreach (var query in textQueries)
+        //        {
+        //            predicate = predicate.And(x => x.SubTypes != null && x.SubTypes.ToLower().Contains(query));
+        //        }
+        //    }
 
-            if (!string.IsNullOrWhiteSpace(criteria.Color))
-            {
-                var textQueries = criteria.Color.Split(" ");
+        //    if (!string.IsNullOrWhiteSpace(criteria.Color))
+        //    {
+        //        var textQueries = criteria.Color.Split(" ");
 
-                foreach (var query in textQueries)
-                {
-                    predicate = predicate.And(x => x.ColorIdentity != null && x.ColorIdentity.ToLower().Contains(GetColorCode(query)));
-                }
-            }
+        //        foreach (var query in textQueries)
+        //        {
+        //            predicate = predicate.And(x => x.ColorIdentity != null && x.ColorIdentity.ToLower().Contains(GetColorCode(query)));
+        //        }
+        //    }
 
-            if (!string.IsNullOrWhiteSpace(criteria.IgnoreColor))
-            {
-                var textQueries = criteria.IgnoreColor.Split(" ");
+        //    if (!string.IsNullOrWhiteSpace(criteria.IgnoreColor))
+        //    {
+        //        var textQueries = criteria.IgnoreColor.Split(" ");
 
-                foreach (var query in textQueries)
-                {
-                    predicate = predicate.And(x => string.IsNullOrWhiteSpace(x.ColorIdentity) || (x.ColorIdentity != null && !x.ColorIdentity.ToLower().Contains(GetColorCode(query))));
-                }
-            }
+        //        foreach (var query in textQueries)
+        //        {
+        //            predicate = predicate.And(x => string.IsNullOrWhiteSpace(x.ColorIdentity) || (x.ColorIdentity != null && !x.ColorIdentity.ToLower().Contains(GetColorCode(query))));
+        //        }
+        //    }
 
-            return predicate;
-        }
+        //    return predicate;
+        //}
 
         private static string GetColorCode(string value)
         {
