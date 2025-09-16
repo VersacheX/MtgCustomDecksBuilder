@@ -188,16 +188,16 @@ namespace Bobj
         //    return homebrewDto.IsCardLegal(card);
         //}
 
-        private static bool IsCardLegal(MtgCard card, HomebrewDto homebrew, IMemoryCache cache)
-        {
-            if (homebrew == null)
-            {
-                return true;
-            }
+        //private static bool IsCardLegal(MtgCard card, HomebrewDto homebrew, IMemoryCache cache)
+        //{
+        //    if (homebrew == null)
+        //    {
+        //        return true;
+        //    }
 
-            //var homebrewDto = HomebrewDto.FromEntity(homebrew);
-            return homebrew.IsCardLegal(card, cache);
-        }
+        //    //var homebrewDto = HomebrewDto.FromEntity(homebrew);
+        //    return homebrew.IsCardLegal(card, cache);
+        //}
 
         private static EdhrecDto InitializeEdhrecDto()
         {

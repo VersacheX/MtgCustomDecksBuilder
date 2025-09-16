@@ -191,11 +191,16 @@ export class DeckBuilderComponent extends DetailComponent implements OnInit {
 
       const isLegalInFormat = card.MtgCardLegalities.some(legality => legality.Format === this.selectedHomebrew.GameFormatName && legality.Legality === 'legal');
 
-      // Condition 2: Set Type
-      const hasValidSetType = allowedSets.some(allowedSet => card.MtgCardSets.some(cardSet => cardSet.SetType === allowedSet.Type));
+      let hasValidSetType = true;
+      let isInAllowedSet = true;
 
-      // Condition 3: Allowed Sets
-      const isInAllowedSet = allowedSets.some(allowedSet => card.MtgCardSets.some(cardSet => cardSet.ScryfallId === allowedSet.ScryfallId));
+      if (allowedSets.length > 0) {
+        // Condition 2: Set Type
+        hasValidSetType = allowedSets.some(allowedSet => card.MtgCardSets.some(cardSet => cardSet.SetType === allowedSet.Type));
+
+        // Condition 3: Allowed Sets
+        isInAllowedSet = allowedSets.some(allowedSet => card.MtgCardSets.some(cardSet => cardSet.ScryfallId === allowedSet.ScryfallId));
+      }
 
       // Combine conditions using bitwise AND
       if (!(isLegalInFormat && hasValidSetType && isInAllowedSet))
