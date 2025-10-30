@@ -10,81 +10,31 @@ export class SuggestedCardModalComponent {
   @Output() cardSelected = new EventEmitter<any>();
   public orderedGroups: Record<string, any[]>;
 
-  public typeOrder = [
-    'battle', 'planeswalker', 'creature', 'sorcery', 'instant',
-    'artifact', 'enchantment', 'land'
-  ];
+  public typeOrder = [];
 
   constructor(
     public dialogRef: MatDialogRef<SuggestedCardModalComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: { cards: any[] }
+    @Inject(MAT_DIALOG_DATA) public data: { cards: any }
   ) {
-    this.setdeckListData(data.cards);
+    const dat = data.cards;
+    console.log(dat);    
+    this.typeOrder = dat.EdhrecNodes;
+    this.orderedGroups = dat.Groups;
+    //this.setdeckListData(data.cards);
   }
 
   selectCard(card: any) {
-    const index = this.data.cards.indexOf(card);
-    if (index > -1) {
-      const updatedData = this.data.cards.slice();
-      updatedData.splice(index, 1);
-      this.setdeckListData(updatedData);
-      this.cardSelected.emit(card);
+    // Find the group containing the card and remove it
+    for (const groupKey of Object.keys(this.orderedGroups)) {
+      const group = this.orderedGroups[groupKey];
+      const index = group.indexOf(card);
+      if (index > -1) {
+        group.splice(index, 1); // Remove the card from the group
+        break; // Card found and removed, exit loop
+      }
     }
-  }
 
-  setdeckListData(data) {
-    this.data.cards = data;
-    this.orderedGroups = this.groupAndOrderCardsByType(this.data.cards);
-  }
-
-  groupAndOrderCardsByType(cards: any[]): Record<string, any[]> {
-    const groups: Record<string, any[]> = {};
-
-    cards.forEach(card => {
-      const types = card.Types.split(',').map(type => type.trim().toLowerCase());
-      let primaryType = types[0];
-
-      if (types.includes('land')) {
-        primaryType = 'land';
-      } else if (types.includes('creature')) {
-        primaryType = 'creature';
-      } else if (types.includes('artifact')) {
-        primaryType = 'artifact';
-      } else if (types.includes('battle')) {
-        primaryType = 'battle';
-      } else if (types.includes('planeswalker')) {
-        primaryType = 'planeswalker';
-      } else if (types.includes('sorcery')) {
-        primaryType = 'sorcery';
-      } else if (types.includes('instant')) {
-        primaryType = 'instant';
-      } else if (types.includes('enchantment')) {
-        primaryType = 'enchantment';
-      }
-
-      if (!groups[primaryType]) {
-        groups[primaryType] = [];
-      }
-
-      groups[primaryType].push(card);
-    });
-
-    // Sort the groups based on the specified order
-    const orderedGroups: Record<string, any[]> = {};
-    this.typeOrder.forEach(type => {
-      if (groups[type]) {
-        orderedGroups[type] = groups[type];
-      }
-    });
-
-    // Add any remaining groups that are not in the specified order
-    Object.keys(groups).forEach(type => {
-      if (!orderedGroups[type]) {
-        orderedGroups[type] = groups[type];
-      }
-    });
-
-    return orderedGroups;
+    this.cardSelected.emit(card);
   }
 
   getCardImageUrl(card: any): string {

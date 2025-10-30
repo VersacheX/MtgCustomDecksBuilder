@@ -39,7 +39,7 @@ export class CardImageHoverPopupDirective implements OnDestroy {
 
     this.popup = this.renderer.createElement('img');
     this.renderer.setStyle(this.popup, 'position', 'absolute');
-    this.renderer.setStyle(this.popup, 'height', '250px');
+    this.renderer.setStyle(this.popup, 'height', '500px');
     this.renderer.setStyle(this.popup, 'pointer-events', 'none');
     this.renderer.setStyle(this.popup, 'z-index', '9999');
     this.renderer.setAttribute(this.popup, 'src', imageUrl);

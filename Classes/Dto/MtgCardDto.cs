@@ -11,6 +11,7 @@ namespace BObj.Dto
         public string? ImageUrl { get; set; }
         public string? Flavor { get; set; }
         public string? Artist { get; set; }
+        public string? SetSymbolUri { get; set; }
         public string? Border { get; set; }
         public decimal? Cmc { get; set; }
         public string? ColorIdentity { get; set; }
@@ -49,12 +50,14 @@ namespace BObj.Dto
         public ICollection<ScryfallCardFaceDto>? ScryfallCardFaces { get; set; }
 
         public string? EdhrecIncludeStats { get; set; }
+        public double SynergyPercent { get; set; } = 0.0;
         public decimal? TcgPlayerMarketValue { get; set; }
 
         public string? MtgCardId { get; set; }
         public int? ScryfallCardFk { get; set; }
         public string? OracleID { get; set; }
         public string? Lang { get; set; }
+        public string[]? Keywords { get; set; }
 
         public static MtgCardDto FromEntity(MtgCard card, IMemoryCache cache)
         {
@@ -142,11 +145,12 @@ namespace BObj.Dto
             return resVal;
         }
 
-        public static MtgCardDto FromScryfallEntity(ScryfallCard card, IMemoryCache cache)
+        public static MtgCardDto FromScryfallEntity(ScryfallCard card, /*List<MtgCardDto> cards,*/ Dictionary<string, List<ScryfallMtgSet>> cardVariants,
+            List<ScryfallMtgSet> sets/*, IMemoryCache cache*/)
         {
-            cache.TryGetValue("MtgCardDtosCache", out List<MtgCardDto> cards);
-            cache.TryGetValue("ScryfallCardVariantCache", out Dictionary<string, List<ScryfallMtgSet>> cardVariants);
-            //cache.TryGetValue("ScryfallCardsCache", out List<ScryfallCard> cards);
+            //cache.TryGetValue("MtgCardDtosCache", out List<MtgCardDto> cards);
+            //cache.TryGetValue("ScryfallCardVariantCache", out Dictionary<string, List<ScryfallMtgSet>> cardVariants);
+            ////cache.TryGetValue("ScryfallCardsCache", out List<ScryfallCard> cards);
             //cache.TryGetValue("ScryfallSetsCache", out List<ScryfallMtgSet> sets);
 
             //var variantCards = cards.Where(x=>x.OracleId == card.OracleId).ToList();
@@ -160,7 +164,8 @@ namespace BObj.Dto
                 Lang = card.Lang,
                 ImageUrl = card.ScryfallCardImageUris?.FirstOrDefault()?.Normal,
                 Flavor = card.Frame,
-                Artist = card.Artist, 
+                Artist = card.Artist,
+                SetSymbolUri = sets.FirstOrDefault(x=> x.Id.ToString() == card.SetId)?.IconSvgUri,
                 Border = card.BorderColor,
                 Cmc = card.Cmc != null ? Convert.ToDecimal(card.Cmc) : null, 
                 ColorIdentity = card.ColorIdentity,
@@ -168,6 +173,7 @@ namespace BObj.Dto
                 Hand = null,
                 IsMultiColor = card.Colors?.IndexOf(",") > 0,
                 IsColorless = string.IsNullOrWhiteSpace( card.Colors),
+                Keywords = card.Keywords?.Split(','),
                 Layout = card.Layout,
                 Life = null,
                 Loyalty = null,

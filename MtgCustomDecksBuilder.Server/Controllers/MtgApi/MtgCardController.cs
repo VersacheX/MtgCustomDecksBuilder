@@ -45,7 +45,7 @@ namespace MtgCustomDecksBuilder.Server.Controllers
         //        var query = cachedMtgCards.AsQueryable();
         //        query = query.Where(predicate);
         //        query = query.Where(x => (criteria.Homebrew != null ? criteria.Homebrew.IsCardLegal(x, _cache) : true));
-                
+
         //        var ignoredNames = criteria.IgnoredCardList?.Select(card => card.Name.ToLower()).ToList();
         //        if (ignoredNames != null && ignoredNames.Any())
         //        {
@@ -195,6 +195,72 @@ namespace MtgCustomDecksBuilder.Server.Controllers
 
         //    return predicate;
         //}
+
+        [HttpPost]
+        public async Task<IActionResult> GetAllLegalCommanders(HomebrewDto? homebrew)
+        {
+            string lang = "en";
+            if (!_cache.TryGetValue("MtgCardDtosCache", out List<MtgCardDto> cachedMtgCards))
+                return BadRequest("Cards not in cache!");
+
+            //var testRes = cachedMtgCards.Where(x => x.Lang == "en" &&
+            //    x.Name.ToLower().Contains("tevesh")
+            //    && CanBeCommander(x)
+            //    ).ToList();
+
+            var result = cachedMtgCards
+                .Where(x => x.Lang == lang
+                    && CanBeCommander(x)
+                    && (
+                        homebrew != null
+                            ? homebrew.IsCardLegal(x, _cache)
+                            : (x.MtgCardLegalities != null &&
+                                x.MtgCardLegalities.Any(l =>
+                                    l.Format != null &&
+                                    l.Format.ToLower() == "commander" &&
+                                    l.Legality != null &&
+                                    l.Legality.ToLower() == "legal"
+                                )
+                            )
+                    )
+                )
+                .GroupBy(x => x.Name)
+                .Select(x => x.First())
+                .OrderBy(x=>x.Name)
+                .ToList();
+
+            return Ok(result);
+        }
+
+        private static bool CanBeCommander(MtgCardDto card)
+        {
+            if (card == null) return false;
+
+            var types = (card.Types ?? "").ToLower().Split(',').Select(t => t.Trim()).ToList();
+            var supertypes = (card.SuperTypes ?? "").ToLower().Split(',').Select(s => s.Trim()).ToList();
+            var subtypes = (card.SubTypes ?? "").ToLower().Split(',').Select(s => s.Trim()).ToList();
+
+            // Legendary Creature
+            if (supertypes.Contains("legendary") && types.Contains("creature"))
+                return true;
+
+            // Legendary Planeswalker with "can be your commander" in text
+            if (supertypes.Contains("legendary") && types.Contains("planeswalker") &&
+                !string.IsNullOrWhiteSpace(card.Text) &&
+                card.Text.ToLower().Contains("can be your commander"))
+                return true;
+
+            // Legendary with numeric Power and Toughness
+            if (supertypes.Contains("legendary") &&
+                int.TryParse(card.Power, out var power) && power > 0 &&
+                int.TryParse(card.Toughness, out var toughness) && toughness > 0)
+                return true;
+
+            if(subtypes.Contains("background"))
+                return true;    
+
+            return false;
+        }
 
         private static string GetColorCode(string value)
         {

@@ -243,10 +243,15 @@ using (var scope = app.Services.CreateScope())
     }
 
     cache.Set("ScryfallCardVariantCache", variantList);
+    
+    cache.TryGetValue("MtgCardDtosCache", out List<MtgCardDto> cards);
+    cache.TryGetValue("ScryfallCardVariantCache", out Dictionary<string, List<ScryfallMtgSet>> cardVariants);
+    //cache.TryGetValue("ScryfallCardsCache", out List<ScryfallCard> cards);
+    cache.TryGetValue("ScryfallSetsCache", out List<ScryfallMtgSet> sets);
 
     // After loading ScryfallCardsCache and ScryfallSetsCache
     var mtgCardDtos = allCards
-        .Select(card => MtgCardDto.FromScryfallEntity(card, cache))
+        .Select(card => MtgCardDto.FromScryfallEntity(card, cardVariants, sets/*, cache*/))
         .ToList();
 
     cache.Set("MtgCardDtosCache", mtgCardDtos);

@@ -1,0 +1,73 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { CommanderSelectionComponent } from './commander-selection.component';
+import { By } from '@angular/platform-browser';
+
+describe('CommanderSelectionComponent', () => {
+  let component: CommanderSelectionComponent;
+  let fixture: ComponentFixture<CommanderSelectionComponent>;
+
+  const commandersMock = [
+    { Name: 'A', Oracle_Text: 'Partner', Power: '2', Toughness: '2' },
+    { Name: 'B', Oracle_Text: 'Partner with A', Power: '2', Toughness: '2' },
+    { Name: 'C', Oracle_Text: 'Partner', Power: '2', Toughness: '2' },
+    { Name: 'D', Oracle_Text: '', Power: '2', Toughness: '2' }
+  ];
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      declarations: [CommanderSelectionComponent]
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(CommanderSelectionComponent);
+    component = fixture.componentInstance;
+    component.commanders = commandersMock;
+    fixture.detectChanges();
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+
+  it('should emit commanderSelected when onCommanderChange is called', () => {
+    spyOn(component.commanderSelected, 'emit');
+    component.onCommanderChange(commandersMock[0]);
+    expect(component.commanderSelected.emit).toHaveBeenCalledWith(commandersMock[0]);
+    expect(component.selectedCommander).toBe(commandersMock[0]);
+    expect(component.selectedPartner).toBeNull();
+  });
+
+  it('should emit partnerSelected when onPartnerChange is called', () => {
+    spyOn(component.partnerSelected, 'emit');
+    component.onPartnerChange(commandersMock[2]);
+    expect(component.partnerSelected.emit).toHaveBeenCalledWith(commandersMock[2]);
+    expect(component.selectedPartner).toBe(commandersMock[2]);
+  });
+
+  it('should find exclusive partner', () => {
+    component.selectedCommander = commandersMock[0]; // A
+    const partner = component.findExclusivePartner();
+    expect(partner).toBe(commandersMock[1]); // B
+  });
+
+  it('should get generic partners', () => {
+    component.selectedCommander = commandersMock[0]; // A
+    const partners = component.getGenericPartners();
+    expect(partners).toContain(commandersMock[2]); // C
+    expect(partners).not.toContain(commandersMock[0]); // not itself
+    expect(partners).not.toContain(commandersMock[1]); // not "Partner with"
+  });
+
+  it('should get partner options (exclusive)', () => {
+    component.selectedCommander = commandersMock[0]; // A
+    const options = component.getPartnerOptions();
+    expect(options.length).toBe(1);
+    expect(options[0]).toBe(commandersMock[1]);
+  });
+
+  it('should get partner options (generic)', () => {
+    component.selectedCommander = commandersMock[2]; // C
+    const options = component.getPartnerOptions();
+    expect(options).toContain(commandersMock[0]);
+    expect(options).not.toContain(commandersMock[2]);
+  });
+});

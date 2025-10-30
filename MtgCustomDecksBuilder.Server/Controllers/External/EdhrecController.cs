@@ -27,20 +27,39 @@ namespace MtgCustomDecksBuilder.Server.Controllers
         {
             EdhrecDto dto = await SourceEdhRecData(criteria, _cache);
 
-            List<MtgCardDto> legalCards = new List<MtgCardDto>();
+            var res = new {
+                EdhrecNodes = EdhrecDto.EDHREC_NODE.Values.ToArray(),
+                Groups = new Dictionary<string, List<MtgCardDto>>()
+            };
+
+            //List<MtgCardDto> legalCards = new List<MtgCardDto>();
             foreach (var key in dto.MtgCardGroupLists.Keys)
             {
                 foreach (MtgCardDto card in dto.MtgCardGroupLists[key])
                 {
                     int index = dto.EdhrecCardGroupLists[key].FindIndex(x => x.ToLower() == card.Name.ToLower());
-                    string value = dto.EdhrecPercentInUserDeckLists[key][index];
+                    string value = dto.EdhrecPercentInUserDeckLists?[key][index] ?? "0.0%";
+                    string synergy = dto.EdhrecSynergy?[key][index] ?? "0.0%";
 
-                    card.EdhrecIncludeStats = value.Replace("\n", "<br/>");
-                    legalCards.Add(card);
+                    double synergyPercent = 0.0;
+                    if (synergy != string.Empty)
+                        double.TryParse(synergy.Replace("%", ""), out synergyPercent);
+
+                    card.EdhrecIncludeStats = (value+Environment.NewLine + synergy).Replace("\n", "<br/>");
+                    card.SynergyPercent = synergyPercent;
+
+                    if (!res.Groups.ContainsKey(EdhrecDto.EDHREC_NODE[key])) res.Groups.Add(EdhrecDto.EDHREC_NODE[key], new List<MtgCardDto>());
+                    
+                    res.Groups[EdhrecDto.EDHREC_NODE[key]].Add(card);
                 }
+                if(res.Groups.ContainsKey(EdhrecDto.EDHREC_NODE[key]))
+                    res.Groups[EdhrecDto.EDHREC_NODE[key]] = res.Groups[EdhrecDto.EDHREC_NODE[key]].OrderByDescending(x => x.SynergyPercent).ToList();
+                else 
+                    res.Groups.Add(EdhrecDto.EDHREC_NODE[key], new List<MtgCardDto>());
+
             }
 
-            return Ok(legalCards);
+            return Ok(res);
         }
     }
 }
