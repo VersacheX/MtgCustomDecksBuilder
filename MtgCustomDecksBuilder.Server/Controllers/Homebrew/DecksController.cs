@@ -134,7 +134,8 @@ namespace MtgCustomDecksBuilder.Server.Controllers
         public async Task<IActionResult> GetById(int id)
         {
             UserDeck? deck = await _masterContext.UserDecks
-                                    .Include(deck=>deck.UserDeckCards).FirstOrDefaultAsync(x => x.UserDeckPk == id);
+                                    .Include(deck=>deck.UserDeckCards)
+                                    .FirstOrDefaultAsync(x => x.UserDeckPk == id);
 
             if (deck == null)
             {
@@ -143,17 +144,6 @@ namespace MtgCustomDecksBuilder.Server.Controllers
 
             UserDeckDto userDeck = UserDeckDto.FromEntity(deck);
 
-            // Retrieve cached data
-            //if (!_cache.TryGetValue("MtgCardsCache", out List<MtgCard> cachedMtgCards))
-            //{
-            //    return BadRequest("Cache not found");
-            //}
-
-            //List<MtgCardDto>? deckList = cachedMtgCards
-            //                    .Where(card => deck.UserDeckCards.Any(dc => dc.MtgCardFk == card.MtgCardPk))
-            //                    .Select(x => MtgCardDto.FromEntity(x, _cache))
-            //                    .ToList();
-
             if (!_cache.TryGetValue("MtgCardDtosCache", out List<MtgCardDto> cachedDtoCards))
             {
                 return BadRequest("Cache not found");
@@ -161,11 +151,6 @@ namespace MtgCustomDecksBuilder.Server.Controllers
 
             List<MtgCardDto>? deckList = cachedDtoCards.Where(card => deck.UserDeckCards.Any(dc => card.ScryfallCardFk == dc.ScryfallCardFk)).ToList();              
                 
-                //cachedScryfallCards
-                //                .Where(card => deck.UserDeckCards.Any(dc => dc.ScryfallCardFk == card.ScryfallCardPk))
-                //                .Select(x => MtgCardDto.FromScryfallEntity(x, _cache))
-                //                .ToList();
-
             List<int?> commanderIds = new List<int?>();
             commanderIds = deck.UserDeckCards.Where(x => x.IsCommander == true).Select(x=>x.ScryfallCardFk).ToList();
 
@@ -203,29 +188,6 @@ namespace MtgCustomDecksBuilder.Server.Controllers
                 
             }
 
-            //// Retrieve cached data
-            //if (_cache.TryGetValue("CardData", out List<ScryfallCardDto> cachedScryfallCards))
-            //{
-            //    foreach (MtgCardDto card in deckList)
-            //    {
-            //        ScryfallCardDto[] possibleCards = cachedScryfallCards.Where(x => x.Name.ToLower() == card.Name.ToLower() && x.Set.ToLower() == card.Set.ToLower()).ToArray();
-
-            //        if(possibleCards.Length == 1) {
-            //            if (possibleCards[0]?.Prices?.Usd != null)                        
-            //                card.TcgPlayerMarketValue = decimal.Parse(possibleCards[0].Prices.Usd);
-            //        }
-            //        else if(possibleCards.Length > 1)
-            //        {
-            //            ScryfallCardDto scryfallCard = possibleCards.Where(x => x.Artist == card.Artist).FirstOrDefault();
-            //            if(scryfallCard?.Prices?.Usd != null)
-            //            {
-            //                card.TcgPlayerMarketValue = decimal.Parse(scryfallCard.Prices.Usd);
-            //            }
-
-            //        }
-            //    }
-            //}
-
             userDeck.Commander1 = commanders[0];
             userDeck.Commander2 = commanders[1];
             userDeck.Companion = companion;
@@ -258,12 +220,6 @@ namespace MtgCustomDecksBuilder.Server.Controllers
 
                     try
                     {
-                        // Retrieve cached data
-                        //if (!_cache.TryGetValue("ScryfallCardsCache", out List<ScryfallCard> cachedMtgCards))
-                        //{
-                        //    return BadRequest("Cache not found");
-                        //}
-
                         if (!_cache.TryGetValue("MtgCardDtosCache", out List<MtgCardDto> cachedMtgCards))
                         {
                             throw new Exception("Cards not in cache!");
@@ -379,6 +335,7 @@ namespace MtgCustomDecksBuilder.Server.Controllers
                     IsCommander = isCommander,
                     IsCompanion = isCompanion,
                     DeckLocationFk = 1, // Library
+                    ScryfallCardFk = cardDto.ScryfallCardFk,
                     MtgCardFk = cardDto.Id
                 });
             }

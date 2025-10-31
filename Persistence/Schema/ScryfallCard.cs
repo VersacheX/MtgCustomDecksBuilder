@@ -76,6 +76,8 @@ namespace Persistence.Schema
         public string? SecurityStamp { get; set; }
         public int? EdhrecRank { get; set; }
         public int? PennyRank { get; set; }
+        public string? Power { get; set; }
+        public string? Toughness { get; set; }
 
         public virtual UserDeckCard? UserDeckCard { get; set; }
         public virtual ICollection<ScryfallCardFace> ScryfallCardFaces { get; set; }

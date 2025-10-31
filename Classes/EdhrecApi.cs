@@ -2,9 +2,7 @@
 using HtmlAgilityPack;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
-using Persistence.Schema;
 using System.Net;
-using System.Web;
 
 namespace Bobj
 {
@@ -12,8 +10,6 @@ namespace Bobj
     {
         public static async Task<EdhrecDto> SourceEdhRecData(EdhrecSearchCriteria criteria, IMemoryCache cache)
         {
-            //string url = $"https://edhrec.com/commanders/{criteria.CommanderName.ToLower().Replace(" ", "-").Replace(",", "")}{commander2}";
-
             var cardsAlreadyInDeck = criteria.MtgCards?.Select(x => x.Name).ToArray() ?? Array.Empty<string>();
             string commander = criteria.CommanderName.ToLower();
             if (commander.Contains(" // "))
@@ -33,32 +29,7 @@ namespace Bobj
 
             // Base URL and fixed parts
             var baseUrl = $"https://edhrec.com/commanders/{commander.ToLower().Replace(" ", "-").Replace(",", "")}{commander2}";
-
-
-            //var queryPrefix = "?f=in%3D";
-            //var maxUrlLength = 2048; // Adjust this based on your needs
-
-            //// Calculate the remaining length available for card names
-            //var remainingLength = maxUrlLength - baseUrl.Length - queryPrefix.Length;
-
-            //// Initialize the query parameter
-            //var queryParameter = queryPrefix;
-            //foreach (var card in cardsAlreadyInDeck)
-            //{
-            //    var encodedCard = HttpUtility.UrlEncode(card);
-            //    var potentialQuery = queryParameter + (queryParameter == queryPrefix ? "" : ";in%3D") + encodedCard;
-
-            //    if (baseUrl.Length + potentialQuery.Length > maxUrlLength)
-            //    {
-            //        break; // Stop adding cards if the maximum length is exceeded
-            //    }
-
-            //    queryParameter = potentialQuery;
-            //}
-
-
-
-            string[] nodeIds = EdhrecDto.EDHREC_NODE_IDS;
+            string[] nodeIds = EdhrecDto.EDHREC_NODE.Keys.ToArray();
             var url = baseUrl;// + queryParameter;
 
             using (HttpClient client = new HttpClient())
@@ -117,19 +88,50 @@ namespace Bobj
                         }
                     }
 
-                    var usageNodes = node.SelectNodes(".//div[@class='CardLabel_label__iAM7T']");
+                    var usageNodes = node.SelectNodes(".//div[contains(@class,'CardLabel_container__3M9Zu')]");
                     if (usageNodes != null)
                     {
                         if (dto.EdhrecPercentInUserDeckLists == null)
                             dto.EdhrecPercentInUserDeckLists = new Dictionary<string, List<string>>();
 
+                        if (dto.EdhrecSynergy == null)
+                            dto.EdhrecSynergy = new Dictionary<string, List<string>>();
+
                         foreach (var usageNode in usageNodes)
                         {
-                            string usageText = WebUtility.HtmlDecode(usageNode.InnerText);
+                            // Deck usage percentage
+                            string? usagePercent = null;
+                            var fractionNode = usageNode.SelectSingleNode(".//span[contains(@class,'CardLabel_fraction__M5RVv')]");
+                            if (fractionNode != null)
+                            {
+                                usagePercent = fractionNode.InnerText;
+                                usagePercent = usagePercent.Replace("decks", "decks/");
+                                if (usagePercent.Length > 0)
+                                    usagePercent = usagePercent.Substring(0, usagePercent.Length - 1);
+                                usagePercent = usagePercent.Replace("decks/", "/");
+                            }
+
+                            // Synergy percentage
+                            double? synergyPercent = null;
+                            var synergyNode = usageNode.SelectSingleNode(".//span[contains(@class,'CardLabel_statSmall__m7lzE')]");
+                            if (synergyNode != null && synergyNode.InnerText.TrimEnd('%') is string synergyStr &&
+                                double.TryParse(synergyStr, out double synergy))
+                            {
+                                synergyPercent = synergy;
+                            }
+
+                            //string usageText = WebUtility.HtmlDecode(usageNode.InnerText);
                             if (!dto.EdhrecPercentInUserDeckLists.ContainsKey(nodeId))                            
                                 dto.EdhrecPercentInUserDeckLists[nodeId] = new List<string>();
+                            if (!dto.EdhrecSynergy.ContainsKey(nodeId))
+                                dto.EdhrecSynergy[nodeId] = new List<string>();
 
-                            dto.EdhrecPercentInUserDeckLists[nodeId].Add(usageText);
+                            if (usagePercent != null)
+                                dto.EdhrecPercentInUserDeckLists[nodeId].Add(usagePercent);
+
+                            if (synergyPercent != null)
+                                dto.EdhrecSynergy[nodeId].Add(((double)synergyPercent / 100.0).ToString("P"));
+
                         }
                     }
                 }
@@ -139,17 +141,6 @@ namespace Bobj
         private static EdhrecDto PopulateMtgCardLists(EdhrecDto dto, IMemoryCache cache, HomebrewDto homebrew, List<string> almostIncludedCardNames, string[] cardsAlreadyInDeck)
         {
             dto.MtgCardGroupLists = new Dictionary<string, List<MtgCardDto>>();
-
-            // Retrieve cached data
-            //if (!cache.TryGetValue("MtgCardsCache", out List<MtgCard> cachedMtgCards))
-            //{
-            //    throw new Exception("Cards not in cache!");
-            //}
-
-            //if (!cache.TryGetValue("ScryfallCardsCache", out List<ScryfallCard> cachedMtgCards))
-            //{
-            //    throw new Exception("Cards not in cache!");
-            //}
 
             if (!cache.TryGetValue("MtgCardDtosCache", out List<MtgCardDto> cachedMtgCards))
             {
@@ -168,7 +159,7 @@ namespace Bobj
                     .Select(group => group.First())
                     .AsEnumerable() // Make the collection enumerable
                     .Where(card => !cardsAlreadyInDeck.Contains(card.Name)) // Filter out cards already in deck
-                    .Where(card => homebrew.IsCardLegal(card, cache)) // Apply IsCardLegal filter
+                    .Where(card => homebrew?.IsCardLegal(card, cache) ?? true) // Apply IsCardLegal filter
                     .ToList();
 
                 dto.MtgCardGroupLists[group.Key] = mtgCardList;
@@ -177,48 +168,19 @@ namespace Bobj
             return dto;
         }
 
-        //private static bool IsCardLegal(MtgCard card, DeckRuleCriterion homebrew)
-        //{
-        //    if (homebrew == null)
-        //    {
-        //        return true;
-        //    }
-
-        //    var homebrewDto = HomebrewDto.FromEntity(homebrew);
-        //    return homebrewDto.IsCardLegal(card);
-        //}
-
-        //private static bool IsCardLegal(MtgCard card, HomebrewDto homebrew, IMemoryCache cache)
-        //{
-        //    if (homebrew == null)
-        //    {
-        //        return true;
-        //    }
-
-        //    //var homebrewDto = HomebrewDto.FromEntity(homebrew);
-        //    return homebrew.IsCardLegal(card, cache);
-        //}
-
         private static EdhrecDto InitializeEdhrecDto()
         {
-            return new EdhrecDto
+            var list = EdhrecDto.EDHREC_NODE.Keys.ToArray();
+
+            var res = new EdhrecDto
             {
-                EdhrecCardGroupLists = new Dictionary<string, List<string>>
-                        {
-                            { "newcards", new List<string>() },
-                            { "highsynergycards", new List<string>() },
-                            { "topcards", new List<string>() },
-                            { "creatures", new List<string>() },
-                            { "instants", new List<string>() },
-                            { "sorceries", new List<string>() },
-                            { "utilityartifacts", new List<string>() },
-                            { "enchantments", new List<string>() },
-                            { "planeswalkers", new List<string>() },
-                            { "utilitylands", new List<string>() },
-                            { "manaartifacts", new List<string>() },
-                            { "lands", new List<string>() }
-                        }
+                EdhrecCardGroupLists = new Dictionary<string, List<string>>()
             };
+
+            for (int i = 0; i < list.Length; i++)
+                res.EdhrecCardGroupLists.Add(list[i], new List<string>());
+
+            return res;
         }
 
 

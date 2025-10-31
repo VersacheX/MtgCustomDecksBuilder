@@ -12,6 +12,8 @@ import { SuggestedCardModalComponent } from './popup/suggested-card-modal.compon
 import { ExistingComboModalComponent } from './popup/existing-combo-modal.component';
 import { SuggestedComboModalComponent } from './popup/suggested-combo-modal.component';
 import { SearchCardsComponent } from '../search-cards/search-cards.component';
+import { CommanderSelectionModalComponent } from './popup/commander-selection-modal.component';
+import { CreateDeckModalComponent } from './popup/create-deck-modal.component';
 
 @Component({
   selector: 'app-deck-builder',
@@ -44,6 +46,8 @@ export class DeckBuilderComponent extends DetailComponent implements OnInit {
     'battle', 'planeswalker', 'creature', 'sorcery', 'instant',
     'artifact', 'enchantment', 'land'
   ];
+
+  public showCommanderPopup: boolean = false;
 
   constructor(private http: HttpClient, @Inject('BASE_URL') private baseUrl: string, public Route: ActivatedRoute, private changeDetectorRef: ChangeDetectorRef, public dialog: MatDialog) {
     super(Route);
@@ -201,20 +205,21 @@ export class DeckBuilderComponent extends DetailComponent implements OnInit {
 
 
     if (this.selectedHomebrew) {
-      const allowedSets = this.selectedHomebrew.AllowedSets;
-      const setTypes = this.selectedHomebrew.SetTypes;
+      const allowedSets = this.selectedHomebrew.AllowedSets || [];
+      const setTypes = this.selectedHomebrew.SetTypes || [];
+      const formatName = this.selectedHomebrew.GameFormatName;
 
-      const isLegalInFormat = card.MtgCardLegalities.some(legality => legality.Format === this.selectedHomebrew.GameFormatName && legality.Legality === 'legal');
+      const isLegalInFormat = card.MtgCardLegalities.some(legality => legality.Format === formatName && legality.Legality.toLowerCase() === 'legal');
 
       let hasValidSetType = true;
       let isInAllowedSet = true;
 
       if (allowedSets.length > 0) {
         // Condition 2: Set Type
-        hasValidSetType = allowedSets.some(allowedSet => card.MtgCardSets.some(cardSet => cardSet.SetType === allowedSet.Type));
+        hasValidSetType = allowedSets.some(allowedSet => card.MtgCardSets && card.MtgCardSets.some(cardSet => cardSet.SetType === allowedSet.Type));
 
         // Condition 3: Allowed Sets
-        isInAllowedSet = allowedSets.some(allowedSet => card.MtgCardSets.some(cardSet => cardSet.ScryfallId === allowedSet.ScryfallId));
+        isInAllowedSet = allowedSets.some(allowedSet => card.MtgCardSets && card.MtgCardSets.some(cardSet => cardSet.ScryfallId === allowedSet.ScryfallId));
       }
 
       // Combine conditions using bitwise AND
@@ -469,6 +474,24 @@ export class DeckBuilderComponent extends DetailComponent implements OnInit {
 
     }, error => {
       console.log('Error details:', error);
+    });
+  }
+
+  openCommanderSelectionModal() {
+    const dialogRef = this.dialog.open(CommanderSelectionModalComponent, {
+      width: '400px',
+      data: {
+        homebrew: this.selectedHomebrew,
+        selectedCommander: this.selectedCommander,
+        selectedPartner: this.selectedCommander2
+      }
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        this.SetCardAsCommander(result.commander);
+        this.SetCardAsPartner(result.partner);
+      }
     });
   }
 }

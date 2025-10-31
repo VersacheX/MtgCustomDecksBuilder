@@ -29,6 +29,14 @@
               <input id="ignoreText" class="form-control" type="text" [(ngModel)]="searchCriteria.IgnoreText" placeholder="Ignored Text" />
             </td>
           </tr>
+          <tr>
+            <td>
+              <select id="languageSelect" class="form-control" [(ngModel)]="searchCriteria.Language">
+                <option [ngValue]="undefined">Any</option>
+                <option *ngFor="let lang of languages" [ngValue]="lang">{{ lang }}</option>
+              </select>
+            </td>
+          </tr>
         </table>
       </td>
       <td style="vertical-align: top;">

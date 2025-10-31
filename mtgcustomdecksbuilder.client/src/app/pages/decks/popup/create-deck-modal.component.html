@@ -1,0 +1,15 @@
+<h2 mat-dialog-title>Create New Deck</h2>
+<mat-dialog-content>
+  <mat-form-field appearance="fill" style="width:100%">
+    <mat-label>Deck Name</mat-label>
+    <input matInput [(ngModel)]="deckName" />
+  </mat-form-field>
+  <app-commander-selection [homebrew]="data.homebrew"
+                           (commanderSelected)="onCommanderSelected($event)"
+                           (partnerSelected)="onPartnerSelected($event)">
+  </app-commander-selection>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button (click)="onCancel()">Cancel</button>
+  <button mat-raised-button color="primary" (click)="onSave()" [disabled]="!deckName || !selectedCommander">Save</button>
+</mat-dialog-actions>

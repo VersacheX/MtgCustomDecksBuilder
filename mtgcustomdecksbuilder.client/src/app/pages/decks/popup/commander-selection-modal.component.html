@@ -1,13 +1,13 @@
 <h2 mat-dialog-title>Select Commander</h2>
 <mat-dialog-content class="modal-content">  
-  <app-commander-selection [homebrew]="data.homebrew"
-                           [selectedCommander]="selectedCommander"
-                           [selectedPartner]="selectedPartner"
-                           (commanderSelected)="onCommanderSelected($event)"
-                           (partnerSelected)="onPartnerSelected($event)">
-  </app-commander-selection>
-  <div mat-dialog-actions align="end">
-    <button mat-button (click)="cancel()">Cancel</button>
-    <button mat-button color="primary" (click)="confirm()">Confirm</button>
-  </div>
+<app-commander-selection [homebrew]="data.homebrew"
+                         [selectedCommander]="selectedCommander"
+                         [selectedPartner]="selectedPartner"
+                         (commanderSelected)="onCommanderSelected($event)"
+                         (partnerSelected)="onPartnerSelected($event)">
+</app-commander-selection>
+<div mat-dialog-actions align="end">
+  <button mat-button (click)="cancel()">Cancel</button>
+  <button mat-button color="primary" (click)="confirm()">Confirm</button>
+</div>
 </mat-dialog-content>
