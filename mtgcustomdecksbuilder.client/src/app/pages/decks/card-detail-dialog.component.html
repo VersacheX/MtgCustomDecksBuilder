@@ -4,138 +4,56 @@
     <p class="card-flavor">{{data.Flavor}}</p>
   </div>
   <div class="content-section">
-    <div class="details-section">
-
-
-      <div class="scrollable-content" style="max-height: 450px;">
-        <div class="detail-item">
-          <strong>Artist:</strong> <span>{{data.Artist}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Border:</strong> <span>{{data.Border}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>CMC:</strong> <span>{{data.Cmc}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Color Identity:</strong> <span>{{data.ColorIdentity}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Colors:</strong> <span>{{data.Colors}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Hand:</strong> <span>{{data.Hand}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>ID:</strong> <span>{{data.Id}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Is Multi-Color:</strong> <span>{{data.IsMultiColor}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Is Colorless:</strong> <span>{{data.IsColorless}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Layout:</strong> <span>{{data.Layout}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Life:</strong> <span>{{data.Life}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Loyalty:</strong> <span>{{data.Loyalty}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Mana Cost:</strong> <span>{{data.ManaCost}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Multiverse ID:</strong> <span>{{data.MultiverseId}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Names:</strong> <span>{{data.Names}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Number:</strong> <span>{{data.Number}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Original Text:</strong> <span>{{data.OriginalText}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Original Type:</strong> <span>{{data.OriginalType}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Power:</strong> <span>{{data.Power}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Printings:</strong> <span>{{data.Printings}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Rarity:</strong> <span>{{data.Rarity}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Release Date:</strong> <span>{{data.ReleaseDate}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Reserved:</strong> <span>{{data.Reserved}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Set:</strong> <span>{{data.Set}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Set Name:</strong> <span>{{data.SetName}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Source:</strong> <span>{{data.Source}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Starter:</strong> <span>{{data.Starter}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>SubTypes:</strong> <span>{{data.SubTypes}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>SuperTypes:</strong> <span>{{data.SuperTypes}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Text:</strong> <span>{{data.Text}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Timeshifted:</strong> <span>{{data.Timeshifted}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Toughness:</strong> <span>{{data.Toughness}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Type:</strong> <span>{{data.Type}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Types:</strong> <span>{{data.Types}}</span>
-        </div>
-        <div class="detail-item">
-          <strong>Watermark:</strong> <span>{{data.Watermark}}</span>
-        </div>
-      </div>
-
-    </div>
     <div class="image-section">
       <img [src]="data.ImageUrl" alt="Card Image" class="card-image">
+    </div>
+    <!--<div class="printing-section">
+    <label for="setSelect">Set:</label>
+    <select id="setSelect" class="form-control" [(ngModel)]="selectedSet" (change)="onSetChange(selectedSet)">
+      <option *ngFor="let card of printings" cardImageHoverPopup [attr.data-card]="card | json" [ngValue]="card">{{card.SetName}}</option>
+    </select>
+
+    <label for="languageSelect">Language:</label>
+    <select id="languageSelect" class="form-control" [(ngModel)]="selectedLanguage" (change)="onLanguageChange(selectedLanguage)">
+      <option *ngFor="let card of availableLanguages" cardImageHoverPopup [attr.data-card]="card | json" [ngValue]="card">{{card.Lang}}</option>
+    </select>
+  </div>-->
+    <div class="printing-section">
+      <mat-form-field appearance="fill" style="width: 100%;">
+        <mat-label>Set</mat-label>
+        <mat-select [(ngModel)]="selectedSet" (selectionChange)="onSetChange($event.value)">
+          <mat-option *ngFor="let card of printings"
+                      cardImageHoverPopup
+                      [attr.data-card]="card | json"
+                      [attr.data-voffset]="0.55"
+                      [attr.data-height]="350"
+                      [value]="card">
+            {{card.SetName}}
+          </mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="fill" style="width: 100%; margin-top: 16px;">
+        <mat-label>Language</mat-label>
+        <mat-select [(ngModel)]="selectedLanguage" (selectionChange)="onLanguageChange($event.value)">
+          <mat-option *ngFor="let card of availableLanguages"
+                      cardImageHoverPopup
+                      [attr.data-card]="card | json"
+                      [attr.data-voffset]="0.55"
+                      [attr.data-height]="350"
+                      [value]="card">
+            {{card.Lang}}
+          </mat-option>
+        </mat-select>
+      </mat-form-field>
     </div>
   </div>
   <div class="footer-section">
     <div class="list-section">
-      <h3>Legalities</h3>
-      <ul>
-        <li *ngFor="let legality of data.MtgCardLegalities">
-          {{legality.Format}}: {{legality.Legality}}
-        </li>
-      </ul>
-    </div>
-    <div class="list-section">
-      <h3>Sets</h3>
-      <ul>
-        <li *ngFor="let set of data.MtgCardSets">
-          {{set.SetName}} ({{set.SetType}})
-        </li>
-      </ul>
+      <h3>Legal In</h3>
+      <span *ngFor="let legality of getLegalMtgCardLegalities()">
+        {{legality.Format}}&nbsp;
+      </span>
     </div>
   </div>
   <div mat-dialog-actions>

@@ -459,6 +459,79 @@ namespace MtgCustomDecksBuilder.Server.Controllers
                 return true;
             };
         }
+
+        [HttpPost]
+        public IActionResult GetAvailableLanguagesForSet(LanguageSetRequest request)
+        {
+            if (!_cache.TryGetValue("MtgCardDtosCache", out List<MtgCardDto> cachedMtgCards))
+                return BadRequest("Cards not in cache!");
+
+            var setCode = request.Set?.Code;
+            var cardName = request.Card?.Name;
+
+            var languages = cachedMtgCards
+                .Where(x => x.Set == setCode && x.Name == cardName)
+                .Select(x => x.Lang)
+                .Where(lang => !string.IsNullOrWhiteSpace(lang))
+                .Distinct()
+                .OrderBy(lang => lang)
+                .ToList();
+
+            return Ok(languages);
+        }
+
+        public class LanguageSetRequest
+        {
+            public MtgCardSetDto? Set { get; set; }
+            public MtgCardDto? Card { get; set; }
+        }
+
+        [HttpPost]
+        public IActionResult GetDistinctPrintingsForCard(CardRequest request)
+        {
+            if (!_cache.TryGetValue("MtgCardDtosCache", out List<MtgCardDto> cachedMtgCards))
+                return BadRequest("Cards not in cache!");
+
+            var cardName = request.Card?.Name;
+            var preferredLang = request.Card?.Lang ?? "en";
+
+            var printingsBySet = cachedMtgCards
+                .Where(x => x.Name == cardName)
+                .GroupBy(x => x.Set)
+                .Select(g => {
+                    var preferred = g.FirstOrDefault(x => x.Lang == preferredLang);
+                    return preferred ?? g.FirstOrDefault(x => x.Lang == "en") ?? g.First();
+                })
+                .ToList();
+
+            return Ok(printingsBySet);
+        }
+
+        public class CardRequest
+        {
+            public MtgCardDto? Card { get; set; }
+        }
+
+        [HttpPost]
+        public IActionResult GetAvailableLanguageOptionsForPrinting(PrintingRequest request)
+        {
+            if (!_cache.TryGetValue("MtgCardDtosCache", out List<MtgCardDto> cachedMtgCards))
+                return BadRequest("Cards not in cache!");
+
+            var setCode = request.Printing?.Set;
+            var cardName = request.Printing?.Name;
+
+            var cards = cachedMtgCards
+                .Where(x => x.Set == setCode && x.Name == cardName)
+                .ToList();
+
+            return Ok(cards);
+        }
+
+        public class PrintingRequest
+        {
+            public MtgCardDto? Printing { get; set; }
+        }
     }
 
 
