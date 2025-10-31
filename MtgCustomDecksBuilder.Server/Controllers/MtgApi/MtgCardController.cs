@@ -1,16 +1,11 @@
 using BObj.Dto;
-using BObj.External;
-using LinqKit;
-using System.Linq;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Persistence.Schema;
 using System.Data;
-using System.Linq.Expressions;
 using System.Text.RegularExpressions;
-using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace MtgCustomDecksBuilder.Server.Controllers
 {
@@ -240,20 +235,20 @@ namespace MtgCustomDecksBuilder.Server.Controllers
             var supertypes = (card.SuperTypes ?? "").ToLower().Split(',').Select(s => s.Trim()).ToList();
             var subtypes = (card.SubTypes ?? "").ToLower().Split(',').Select(s => s.Trim()).ToList();
 
-            // Legendary Creature
-            if (supertypes.Contains("legendary") && types.Contains("creature"))
+            //// Legendary Creature
+            //if (supertypes.Contains("legendary") && types.Contains("creature"))
+            //    return true;
+
+            // Legendary with numeric Power and Toughness
+            if (supertypes.Contains("legendary") &&
+                (int.TryParse(card.Power, out var power) || card.Power?.IndexOf("*") >= 0) &&
+                (int.TryParse(card.Toughness, out var toughness) || card.Power?.IndexOf("*") >= 0))
                 return true;
 
             // Legendary Planeswalker with "can be your commander" in text
             if (supertypes.Contains("legendary") && types.Contains("planeswalker") &&
                 !string.IsNullOrWhiteSpace(card.Text) &&
                 card.Text.ToLower().Contains("can be your commander"))
-                return true;
-
-            // Legendary with numeric Power and Toughness
-            if (supertypes.Contains("legendary") &&
-                int.TryParse(card.Power, out var power) && power > 0 &&
-                int.TryParse(card.Toughness, out var toughness) && toughness > 0)
                 return true;
 
             if(subtypes.Contains("background"))
@@ -288,6 +283,15 @@ namespace MtgCustomDecksBuilder.Server.Controllers
                     return "u";
             }
             return "";
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetLanguages()
+        {
+            if (!_cache.TryGetValue("Languages", out List<string> languages))
+                return BadRequest("Whoa! All the languages are gone!");
+
+            return Ok(languages);
         }
 
         [HttpPost]
@@ -432,6 +436,9 @@ namespace MtgCustomDecksBuilder.Server.Controllers
                 if (!string.IsNullOrWhiteSpace(criteria.Name) && (x.Name == null || !x.Name.ToLower().Contains(criteria.Name.ToLower())))
                     return false;
 
+                if (!string.IsNullOrWhiteSpace(criteria.Language) && (x.Lang == null || !x.Lang.Equals(criteria.Language, StringComparison.OrdinalIgnoreCase)))
+                    return false;
+
                 if (!string.IsNullOrWhiteSpace(criteria.SetType) && (x.MtgCardSets == null || !x.MtgCardSets.Any(y => y.SetType == criteria.SetType && y.Code == x.Set)))
                     return false;
 
@@ -554,6 +561,7 @@ namespace MtgCustomDecksBuilder.Server.Controllers
         public string? Legality { get; set; }
         public HomebrewDto? Homebrew { get; set; }
         public List<MtgCardDto>? IgnoredCardList { get; set; }
+        public string? Language { get; set; }
     }
 
 }

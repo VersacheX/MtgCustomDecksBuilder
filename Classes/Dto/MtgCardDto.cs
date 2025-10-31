@@ -145,17 +145,10 @@ namespace BObj.Dto
             return resVal;
         }
 
-        public static MtgCardDto FromScryfallEntity(ScryfallCard card, /*List<MtgCardDto> cards,*/ Dictionary<string, List<ScryfallMtgSet>> cardVariants,
-            List<ScryfallMtgSet> sets/*, IMemoryCache cache*/)
+        public static MtgCardDto FromScryfallEntity(ScryfallCard card, Dictionary<string, List<ScryfallMtgSet>> cardVariants,
+            List<ScryfallMtgSet> sets)
         {
-            //cache.TryGetValue("MtgCardDtosCache", out List<MtgCardDto> cards);
-            //cache.TryGetValue("ScryfallCardVariantCache", out Dictionary<string, List<ScryfallMtgSet>> cardVariants);
-            ////cache.TryGetValue("ScryfallCardsCache", out List<ScryfallCard> cards);
-            //cache.TryGetValue("ScryfallSetsCache", out List<ScryfallMtgSet> sets);
-
-            //var variantCards = cards.Where(x=>x.OracleId == card.OracleId).ToList();
             List<ScryfallMtgSet> existSets = cardVariants[card.OracleId];
-                //variantCards.Select(c=> sets.FirstOrDefault(s=>s.Id.ToString() == c.SetId)).ToList();
 
             return new MtgCardDto
             {
@@ -183,7 +176,7 @@ namespace BObj.Dto
                 Number = card.CollectorNumber,
                 OriginalText = null,
                 OriginalType = null,
-                Power = null,
+                Power = card.Power,
                 Printings = null,
                 Rarity = card.Rarity,
                 ReleaseDate = card.ReleasedAt,
@@ -196,7 +189,7 @@ namespace BObj.Dto
                 SuperTypes = GetScryfallCardSuperTypes(card),
                 Text = card.OracleText,
                 Timeshifted = null,
-                Toughness = null,
+                Toughness = card.Toughness,
                 Type = card.TypeLine,
                 Types = GetScryfallCardTypes(card),
                 Watermark = null,

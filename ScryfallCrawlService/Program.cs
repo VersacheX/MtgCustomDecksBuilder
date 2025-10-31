@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using MtgDeckBuilderServices;
 using Persistence.Schema;
 using ScryfallCrawlService;
-using Microsoft.Extensions.Hosting.WindowsServices;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -35,4 +34,9 @@ builder.Services.AddHostedService<ScryfallCoordinatorWorker>();
 builder.Services.AddWindowsService();
 
 var host = builder.Build();
+
+
+
+
+
 host.Run();

@@ -482,6 +482,10 @@ namespace Persistence.Schema
 
                 entity.Property(e => e.PennyRank).HasColumnName("Penny_Rank");
 
+                entity.Property(e => e.Power)
+                    .HasMaxLength(10)
+                    .IsFixedLength();
+
                 entity.Property(e => e.PrintsSearchUri).HasColumnName("Prints_Search_Uri");
 
                 entity.Property(e => e.ProducedMana)
@@ -525,6 +529,10 @@ namespace Persistence.Schema
                 entity.Property(e => e.StorySpotlight).HasColumnName("Story_Spotlight");
 
                 entity.Property(e => e.TcgplayerId).HasColumnName("Tcgplayer_Id");
+
+                entity.Property(e => e.Toughness)
+                    .HasMaxLength(10)
+                    .IsFixedLength();
 
                 entity.Property(e => e.TypeLine)
                     .HasMaxLength(100)
