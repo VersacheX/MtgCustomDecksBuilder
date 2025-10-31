@@ -78,14 +78,14 @@ describe('DeckBuilderComponent', () => {
   it('should check if card is legal', () => {
     component.selectedCommander = { ColorIdentity: 'W,U' };
     component.selectedHomebrew = {
-      AllowedSets: [{ Id: 1, Type: 'core' }],
+      AllowedSets: [{ Id: 1, Type: 'core', ScryfallId: 123 }],
       SetTypes: [],
       GameFormatName: 'Commander'
     };
     const card = {
       ColorIdentity: 'W,U',
       MtgCardLegalities: [{ Format: 'Commander', Legality: 'Legal' }],
-      MtgCardSets: [{ SetType: 'core', MtgSetFk: 1 }]
+      MtgCardSets: [{ SetType: 'core', MtgSetFk: 1, ScryfallId: 123 }]
     };
     expect(component.IsCardLegal(card)).toBeTrue();
   });

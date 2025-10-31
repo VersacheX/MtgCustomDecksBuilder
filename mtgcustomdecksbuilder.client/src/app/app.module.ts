@@ -54,6 +54,9 @@ import { ManaFontPipe } from './_pipes/mana-font.pipe';
 import { DeckListComponent } from './pages/decks/deck-list.component';
 import { ExistingComboModalComponent } from './pages/decks/popup/existing-combo-modal.component';
 import { SuggestedComboModalComponent } from './pages/decks/popup/suggested-combo-modal.component';
+import { CommanderSelectionComponent } from './pages/decks/popup/commander-selection.component';
+import { CommanderSelectionModalComponent } from './pages/decks/popup/commander-selection-modal.component';
+import { CreateDeckModalComponent } from './pages/decks/popup/create-deck-modal.component';
 
 
 
@@ -87,7 +90,10 @@ import { SuggestedComboModalComponent } from './pages/decks/popup/suggested-comb
     CardDetailsDialog,
     SuggestedCardModalComponent,
     ExistingComboModalComponent,
-    SuggestedComboModalComponent
+    SuggestedComboModalComponent,
+    CommanderSelectionComponent,
+    CommanderSelectionModalComponent,
+    CreateDeckModalComponent
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [

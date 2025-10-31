@@ -3,18 +3,15 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using MtgCustomDecksBuilder.Server.Schema.ApplicationDbContext;
 using MtgCustomDecksBuilder.Server.Services;
 using MtgCustomDecksBuilder.Server.Tools;
 using MtgDeckBuilderServices;
 using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 using Newtonsoft.Json.Serialization;
 using Persistence.Schema;
 using System.Net;
-using System.Numerics;
 using System.Text;
 using System.Text.Json.Serialization;
 
@@ -228,6 +225,9 @@ using (var scope = app.Services.CreateScope())
 
     cache.Set("ScryfallCardsCache", allCards);
 
+    List<string> languages = allCards.DistinctBy(x => x.Lang).Select(x => x.Lang).ToList();
+    cache.Set("Languages", languages);
+
     var variantList = new Dictionary<string, List<ScryfallMtgSet>>();
 
     foreach (var card in allCards)
@@ -243,10 +243,15 @@ using (var scope = app.Services.CreateScope())
     }
 
     cache.Set("ScryfallCardVariantCache", variantList);
+    
+    cache.TryGetValue("MtgCardDtosCache", out List<MtgCardDto> cards);
+    cache.TryGetValue("ScryfallCardVariantCache", out Dictionary<string, List<ScryfallMtgSet>> cardVariants);
+    //cache.TryGetValue("ScryfallCardsCache", out List<ScryfallCard> cards);
+    cache.TryGetValue("ScryfallSetsCache", out List<ScryfallMtgSet> sets);
 
     // After loading ScryfallCardsCache and ScryfallSetsCache
     var mtgCardDtos = allCards
-        .Select(card => MtgCardDto.FromScryfallEntity(card, cache))
+        .Select(card => MtgCardDto.FromScryfallEntity(card, cardVariants, sets/*, cache*/))
         .ToList();
 
     cache.Set("MtgCardDtosCache", mtgCardDtos);

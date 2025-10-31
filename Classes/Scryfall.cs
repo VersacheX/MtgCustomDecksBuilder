@@ -1,6 +1,7 @@
 ﻿using BObj.External;
 using Newtonsoft.Json;
 using Persistence.Schema;
+using System.Diagnostics.Contracts;
 namespace BObj.Scryfall
 {
     public class ScryfallCardDto
@@ -76,6 +77,8 @@ namespace BObj.Scryfall
             this.Frame_Effects = schemaCard.FrameEffects?.Split(',').ToArray();
             this.Security_Stamp = schemaCard.SecurityStamp;
             this.Edhrec_Rank = schemaCard.EdhrecRank;
+            this.Power = schemaCard.Power;
+            this.Toughness = schemaCard.Toughness;
             this.Penny_Rank = schemaCard.PennyRank;
 
             // Related objects
@@ -212,6 +215,8 @@ namespace BObj.Scryfall
         public float Cmc { get; set; }
         public string Type_Line { get; set; }
         public string Oracle_Text { get; set; }
+        public string? Power { get; set; }
+        public string? Toughness { get; set; }
         public string[] Colors { get; set; }
         public string[] Color_Identity { get; set; }
         public string[] Produced_Mana { get; set; }
@@ -285,6 +290,8 @@ namespace BObj.Scryfall
                 Colors = string.Join(",", this.Colors ?? new string[0]),
                 ColorIdentity = string.Join(",", this.Color_Identity ?? new string[0]),
                 ProducedMana = string.Join(",", this.Produced_Mana ?? new string[0]),
+                Power = this.Power,
+                Toughness = this.Toughness,
                 Games = string.Join(",", this.Games ?? new string[0]),
                 Reserved = this.Reserved,
                 GameChanger = this.Game_Changer,
