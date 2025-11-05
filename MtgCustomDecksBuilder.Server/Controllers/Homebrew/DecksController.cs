@@ -88,7 +88,7 @@ namespace MtgCustomDecksBuilder.Server.Controllers
                 {
                     if (!string.IsNullOrEmpty(card.ImageUrl))
                     {
-                        string multiverseId = _imageProcessor.ExtractMultiverseId(card.ImageUrl);
+                        string multiverseId = null;// _imageProcessor.ExtractMultiverseId(card.ImageUrl);
                         string baseFileName = $"mv_{multiverseId}.png";
                         string imagePath = $@"C:\temp\downloadedImage\{baseFileName}";
 
