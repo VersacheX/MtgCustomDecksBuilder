@@ -32,6 +32,28 @@ export class CommanderSelectionComponent implements OnInit, OnChanges {
     this.http.post<any[]>(this.baseUrl + 'mtgcard/GetAllLegalCommanders', this.homebrew)
       .subscribe(result => {
         this.commanders = result;
+
+        // Select commander if passed in, else select partner if passed in
+        if (this.selectedCommander) {
+          const foundCommander = this.commanders.find(c => c.Name === this.selectedCommander.Name);
+          if (foundCommander) {
+            this.selectedCommander = foundCommander;
+            this.onCommanderChange(foundCommander);
+          }
+        } else if (this.selectedPartner) {
+          const foundPartner = this.commanders.find(c => c.Name === this.selectedPartner.Name);
+          if (foundPartner) {
+            this.selectedCommander = foundPartner;
+            this.onCommanderChange(foundPartner);
+          }
+        }
+
+        if (this.selectedCommander && this.selectedPartner) {
+          const foundPartner = this.possiblePartners.find(p => p.Name === this.selectedPartner.Name);
+          if (foundPartner) {
+            this.selectedPartner = foundPartner;
+          }
+        }
       });
   }
 
@@ -44,13 +66,19 @@ export class CommanderSelectionComponent implements OnInit, OnChanges {
     var partnerOptions = this.getPartnerOptions();
     if (partnerOptions && partnerOptions.length > 0) {
       this.possiblePartners = partnerOptions;
+
+      if (this.possiblePartners && this.selectedPartner) {
+        const foundPartner = this.possiblePartners.find(p => p.Name === this.selectedPartner.Name);
+        if (!foundPartner) {
+          this.selectedPartner = null;
+          this.partnerSelected.emit(null);
+        }
+      }
     } else {
       this.selectedPartner = null;
       this.partnerSelected.emit(null);
       this.possiblePartners = [];
     }
-
-    console.log(this.possiblePartners);
   }
 
   onPartnerChange(partner: any) {
@@ -151,7 +179,6 @@ export class CommanderSelectionComponent implements OnInit, OnChanges {
       return card.ImageUrl;
     }
     if (Array.isArray(card.ScryfallCardFaces) && card.ScryfallCardFaces.length > 0) {
-      console.log(card.ScryfallCardFaces);
       return card.ScryfallCardFaces[0]?.Image_Uris?.Normal || '';
     }
     return '';

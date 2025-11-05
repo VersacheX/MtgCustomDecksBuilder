@@ -61,7 +61,6 @@ export class DeckBuilderComponent extends DetailComponent implements OnInit {
 
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
-        console.log(result);
         this.deckName = result.deckName;
         this.selectedCommander = result.commander;
         this.selectedCommander2 = result.partner;
@@ -243,15 +242,27 @@ export class DeckBuilderComponent extends DetailComponent implements OnInit {
   }
 
   openCardDetails(card: any): void {
+    let originalCard = card;
     const dialogRef = this.dialog.open(CardDetailsDialog, {
       width: '600px',
       data: card
     });
 
-    dialogRef.afterClosed().subscribe(result => {
-      console.log('The dialog was closed');
-      // handle the result
+    const instance = dialogRef.componentInstance;
+    instance.cardChanged.subscribe((updatedCard: any) => {
+      // Find and replace the original card in rawMtgCardData
+      const index = this.rawMtgCardData.indexOf(originalCard);
+      if (index > -1) {
+        this.rawMtgCardData[index] = updatedCard;
+        this.setdeckListData(this.rawMtgCardData);
+        originalCard = updatedCard;
+      }
     });
+
+    // Optionally handle dialog close
+    // dialogRef.afterClosed().subscribe(result => {
+    //   // handle the result if needed
+    // });
   }
 
   handleSelectedCard(card: any) {
@@ -441,7 +452,6 @@ export class DeckBuilderComponent extends DetailComponent implements OnInit {
       return card.ImageUrl;
     }
     if (Array.isArray(card.ScryfallCardFaces) && card.ScryfallCardFaces.length > 0) {
-      console.log(card.ScryfallCardFaces);
       return card.ScryfallCardFaces[0]?.Image_Uris?.Normal || '';
     }
     return '';

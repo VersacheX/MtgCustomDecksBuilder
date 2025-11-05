@@ -27,12 +27,12 @@
   justify-content: space-between;
 }
 
-.details-section {
+/*.details-section {
   flex: 1;
   padding-right: 20px;
   max-height: 250px;
   overflow-y: auto;
-}
+}*/
 
 .detail-item {
   display: flex;

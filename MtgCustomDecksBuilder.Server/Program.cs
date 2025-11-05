@@ -1,4 +1,3 @@
-using BObj.Dto;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -25,9 +24,11 @@ builder.Configuration
 
 builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient();
-builder.Services.AddScoped<BulkDataLoaderService>();
-//builder.Services.AddTransient<ScryfallService>();
-builder.Services.AddTransient<ImageProcessor>();
+//builder.Services.AddTransient<ImageProcessor>();
+builder.Services.AddScoped<ScryfallBulkDataLoaderService>();
+builder.Services.AddScoped<MtgCardCacheService>();
+builder.Services.AddScoped<EdhrecApiService>();
+builder.Services.AddScoped<SpellBookApiService>();
 
 var allowSpecificOrigins = "_allowClientOrigin";
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
@@ -172,93 +173,11 @@ var app = builder.Build();
 //    }
 //});
 
-// Load card data from db for faster control response in things like lookup dropdowns
+////////////////////////////////////////////////////////////////////////////// CACHING SECTION .... needs to be a dependency service. will later need to be rerun after an api call from the scryfall syncing background worker on completion
 using (var scope = app.Services.CreateScope())
 {
-    var masterContext = scope.ServiceProvider.GetRequiredService<MtgCustomDecksBuilderContext>();
-    var cache = scope.ServiceProvider.GetRequiredService<IMemoryCache>();
-
-    //var mtgCards = masterContext.MtgCards
-    //    .Include(c => c.MtgCardLegalities)
-    //    .Include(c => c.MtgCardSets)
-    //        .ThenInclude(cardSet => cardSet.MtgSetFkNavigation)
-    //    .ToList();
-
-    //cache.Set("MtgCardsCache", mtgCards);
-
-    var scryfallSets = masterContext.ScryfallMtgSets.ToList();
-    cache.Set("ScryfallSetsCache", scryfallSets);
-
-    List<string> excludedLayouts = new List<string>
-    {
-        "token","art_series","host","augment","scheme","emblem","planar","vanguard","double_faced_token"
-    };
-
-    var allCards = new List<ScryfallCard>();
-    int chunkSize = 10000;
-    int totalCount = masterContext.ScryfallCards
-        .Count(x => x.Object != null && x.Object.ToLower() == "card"
-                 && !excludedLayouts.Contains(x.Layout != null ? x.Layout.ToLower() : "")
-                 && x.Games != null && x.Games.ToLower().Contains("paper")
-                 && x.OracleId != null);
-
-    for (int i = 0; i < totalCount; i += chunkSize)
-    {
-        var chunk = masterContext.ScryfallCards
-            .AsNoTracking()
-            .Where(x => x.Object != null && x.Object.ToLower() == "card"
-                     && !excludedLayouts.Contains(x.Layout != null ? x.Layout.ToLower() : "")
-                     && x.Games != null && x.Games.ToLower().Contains("paper")
-                     && x.OracleId != null)
-            .Include(c => c.ScryfallCardImageUris)
-            .Include(c => c.ScryfallCardLegalities)
-            .Include(c => c.ScryfallCardPurchaseUris)
-            .Include(c => c.ScryfallCardRelatedUris)
-            .Include(c => c.ScryfallCardFaces)
-            .OrderBy(x => x.Id) // Ensure stable ordering
-            .Skip(i)
-            .Take(chunkSize)
-            .ToList();
-
-        allCards.AddRange(chunk);
-    }
-
-    cache.Set("ScryfallCardsCache", allCards);
-
-    List<string> languages = allCards.DistinctBy(x => x.Lang).Select(x => x.Lang).ToList();
-    cache.Set("Languages", languages);
-
-    var variantList = new Dictionary<string, List<ScryfallMtgSet>>();
-
-    foreach (var card in allCards)
-    {
-        var set = scryfallSets.FirstOrDefault(x => x.Id.ToString() == card.SetId);
-        if (set != null && card.OracleId != null) 
-        {
-            if (variantList.ContainsKey(card.OracleId))
-                variantList[card.OracleId].Add(set);
-            else
-                variantList.Add(card.OracleId, new List<ScryfallMtgSet>() { set });
-        }
-    }
-
-    cache.Set("ScryfallCardVariantCache", variantList);
-    
-    cache.TryGetValue("MtgCardDtosCache", out List<MtgCardDto> cards);
-    cache.TryGetValue("ScryfallCardVariantCache", out Dictionary<string, List<ScryfallMtgSet>> cardVariants);
-    //cache.TryGetValue("ScryfallCardsCache", out List<ScryfallCard> cards);
-    cache.TryGetValue("ScryfallSetsCache", out List<ScryfallMtgSet> sets);
-
-    // After loading ScryfallCardsCache and ScryfallSetsCache
-    var mtgCardDtos = allCards
-        .Select(card => MtgCardDto.FromScryfallEntity(card, cardVariants, sets/*, cache*/))
-        .ToList();
-
-    cache.Set("MtgCardDtosCache", mtgCardDtos);
-
-    //var imageProcessor = scope.ServiceProvider.GetRequiredService<ImageProcessor>();
-    //START THIS WITH CORRECT DIMENSIONS
-    //imageProcessor.ProcessImages();
+    var cacheService = scope.ServiceProvider.GetRequiredService<MtgCardCacheService>();
+    cacheService.LoadCaches();
 }
 
 app.MapIdentityApi<MyUser>();

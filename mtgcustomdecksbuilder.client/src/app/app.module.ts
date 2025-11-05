@@ -48,7 +48,6 @@ import { DeckBuilderComponent } from './pages/decks/deck-builder.component';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { CardDetailsDialog } from './pages/decks/card-detail-dialog.component';
 import { SuggestedCardModalComponent } from './pages/decks/popup/suggested-card-modal.component';
-import { CardImageHoverPopupDirective } from './_directives/CardImageHoverPopupDirective';
 import { CardSearchDropdownComponent } from './_controls/pageControls/card-search-dropdown.component';
 import { ManaFontPipe } from './_pipes/mana-font.pipe';
 import { DeckListComponent } from './pages/decks/deck-list.component';
@@ -59,6 +58,7 @@ import { CommanderSelectionModalComponent } from './pages/decks/popup/commander-
 import { CreateDeckModalComponent } from './pages/decks/popup/create-deck-modal.component';
 
 
+import { CardImageHoverPopupDirective } from './_directives/CardImageHoverPopupDirective';
 
 
 

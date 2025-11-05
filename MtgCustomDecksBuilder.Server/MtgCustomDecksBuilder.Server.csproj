@@ -40,8 +40,8 @@
     <ProjectReference Include="..\mtgcustomdecksbuilder.client\mtgcustomdecksbuilder.client.esproj">
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
     </ProjectReference>
+    <ProjectReference Include="..\MtgDeckBuilderServices\MtgDeckBuilderServices.csproj" />
     <ProjectReference Include="..\Persistence\Persistence.csproj" />
-    <ProjectReference Include="..\Services\MtgDeckBuilderServices.csproj" />
   </ItemGroup>
 
   <ItemGroup>

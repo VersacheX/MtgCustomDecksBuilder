@@ -5,28 +5,31 @@ using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Processing;
 using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Formats.Png;
+using BObj.Dto;
 
 namespace MtgCustomDecksBuilder.Server.Tools
 {
     public class ImageProcessor
     {
         private readonly IMemoryCache _cache;
+        private readonly IHttpClientFactory _httpClientFactory;
 
-        public ImageProcessor(IMemoryCache cache)
+        public ImageProcessor(IMemoryCache cache, IHttpClientFactory httpClientFactory)
         {
             _cache = cache;
+            _httpClientFactory = httpClientFactory;
         }
 
         public void ProcessImages()
         {
-            var mtgCards = _cache.Get<List<MtgCard>>("MtgCardsCache");
+            var mtgCards = _cache.Get<List<MtgCardDto>>("MtgCardDtosCache");
             if (mtgCards != null)
             {
                 Task.Run(() => ProcessImagesAsync(mtgCards));
             }
         }
 
-        public async Task ProcessImagesAsync(List<MtgCard> mtgCards)
+        public async Task ProcessImagesAsync(List<MtgCardDto> mtgCards)
         {
             foreach (var card in mtgCards)
             {
@@ -53,7 +56,7 @@ namespace MtgCustomDecksBuilder.Server.Tools
                 return;
             }
 
-            using (HttpClient client = new HttpClient())
+            using (HttpClient client = _httpClientFactory.CreateClient())
             {
                 byte[] imageBytes = await client.GetByteArrayAsync(imageUrl);
 

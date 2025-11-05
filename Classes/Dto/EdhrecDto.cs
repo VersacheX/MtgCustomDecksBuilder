@@ -1,7 +1,6 @@
-﻿using BObj.Dto;
-using Persistence.Schema;
+﻿using Persistence.Schema;
 
-namespace Bobj
+namespace BObj.Dto
 {
     public class EdhrecDto
     {
