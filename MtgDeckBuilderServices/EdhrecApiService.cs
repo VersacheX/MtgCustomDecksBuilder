@@ -1,14 +1,24 @@
-﻿using BObj.Dto;
+﻿using BObj.Criteria;
+using BObj.Dto;
 using HtmlAgilityPack;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using System.Net;
 
-namespace Bobj
+namespace MtgDeckBuilderServices
 {
-    public static class EdhrecApi
+    public class EdhrecApiService
     {
-        public static async Task<EdhrecDto> SourceEdhRecData(EdhrecSearchCriteria criteria, IMemoryCache cache)
+        private readonly IMemoryCache _cache;
+        private readonly IHttpClientFactory _httpClientFactory;
+
+        public EdhrecApiService(IMemoryCache cache, IHttpClientFactory httpClientFactory)
+        {
+            _cache = cache;
+            _httpClientFactory = httpClientFactory;
+        }
+
+        public async Task<EdhrecDto> SourceEdhRecData(EdhrecSearchCriteria criteria)
         {
             var cardsAlreadyInDeck = criteria.MtgCards?.Select(x => x.Name).ToArray() ?? Array.Empty<string>();
             string commander = criteria.CommanderName.ToLower();
@@ -32,7 +42,7 @@ namespace Bobj
             string[] nodeIds = EdhrecDto.EDHREC_NODE.Keys.ToArray();
             var url = baseUrl;// + queryParameter;
 
-            using (HttpClient client = new HttpClient())
+            using (HttpClient client = _httpClientFactory.CreateClient())
             {
                 client.Timeout = TimeSpan.FromSeconds(30);
                 try
@@ -51,7 +61,7 @@ namespace Bobj
                     var almostIncludedCardNames = dto.EdhrecCardGroupLists.SelectMany(group => group.Value).Distinct().ToList();
                     cardsAlreadyInDeck = criteria.MtgCards?.Select(x => x.Name).ToArray() ?? Array.Empty<string>();
 
-                    var resValue = PopulateMtgCardLists(dto, cache, criteria.Homebrew, almostIncludedCardNames, cardsAlreadyInDeck);
+                    var resValue = PopulateMtgCardLists(dto, criteria.Homebrew, almostIncludedCardNames, cardsAlreadyInDeck);
                     return resValue;
 
                 }
@@ -71,7 +81,7 @@ namespace Bobj
 
         }
 
-        private static void ExtractCardNames(HtmlDocument document, string[] nodeIds, EdhrecDto dto)
+        private void ExtractCardNames(HtmlDocument document, string[] nodeIds, EdhrecDto dto)
         {
             foreach (var nodeId in nodeIds)
             {
@@ -138,11 +148,11 @@ namespace Bobj
             }
         }
 
-        private static EdhrecDto PopulateMtgCardLists(EdhrecDto dto, IMemoryCache cache, HomebrewDto homebrew, List<string> almostIncludedCardNames, string[] cardsAlreadyInDeck)
+        private EdhrecDto PopulateMtgCardLists(EdhrecDto dto, HomebrewDto homebrew, List<string> almostIncludedCardNames, string[] cardsAlreadyInDeck)
         {
             dto.MtgCardGroupLists = new Dictionary<string, List<MtgCardDto>>();
 
-            if (!cache.TryGetValue("MtgCardDtosCache", out List<MtgCardDto> cachedMtgCards))
+            if (!_cache.TryGetValue("MtgCardDtosCache", out List<MtgCardDto> cachedMtgCards))
             {
                 throw new Exception("Cards not in cache!");
             }
@@ -159,7 +169,7 @@ namespace Bobj
                     .Select(group => group.First())
                     .AsEnumerable() // Make the collection enumerable
                     .Where(card => !cardsAlreadyInDeck.Contains(card.Name)) // Filter out cards already in deck
-                    .Where(card => homebrew?.IsCardLegal(card, cache) ?? true) // Apply IsCardLegal filter
+                    .Where(card => homebrew?.IsCardLegal(card, _cache) ?? true) // Apply IsCardLegal filter
                     .ToList();
 
                 dto.MtgCardGroupLists[group.Key] = mtgCardList;
@@ -168,7 +178,7 @@ namespace Bobj
             return dto;
         }
 
-        private static EdhrecDto InitializeEdhrecDto()
+        private EdhrecDto InitializeEdhrecDto()
         {
             var list = EdhrecDto.EDHREC_NODE.Keys.ToArray();
 
@@ -181,16 +191,6 @@ namespace Bobj
                 res.EdhrecCardGroupLists.Add(list[i], new List<string>());
 
             return res;
-        }
-
-
-
-        public class EdhrecSearchCriteria
-        {
-            public string? CommanderName { get; set; }
-            public string? CommanderName2 { get; set; }
-            public HomebrewDto? Homebrew { get; set; }
-            public List<MtgCardDto>? MtgCards { get; set; }
         }
     }
 }

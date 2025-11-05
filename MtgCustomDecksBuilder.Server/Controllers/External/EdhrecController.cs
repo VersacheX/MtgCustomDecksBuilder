@@ -1,10 +1,11 @@
-using Bobj;
 using BObj.Dto;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
 using Persistence.Schema;
-using static Bobj.EdhrecApi;
+using MtgDeckBuilderServices;
+using BObj.Criteria;
+//using static Bobj.EdhrecApi;
 
 namespace MtgCustomDecksBuilder.Server.Controllers
 {
@@ -15,17 +16,19 @@ namespace MtgCustomDecksBuilder.Server.Controllers
     {
         private readonly MtgCustomDecksBuilderContext _masterContext;
         private readonly IMemoryCache _cache;
+        private readonly EdhrecApiService _edhrecService;
 
-        public EdhrecController(MtgCustomDecksBuilderContext masterContext, IMemoryCache cache)
+        public EdhrecController(MtgCustomDecksBuilderContext masterContext, IMemoryCache cache, EdhrecApiService edhrecService)
         {
             _masterContext = masterContext;
             _cache = cache;
+            _edhrecService = edhrecService;
         }
 
         [HttpPost]
         public async Task<IActionResult> GetSuggestedCardsByCriteria(EdhrecSearchCriteria criteria)
         {
-            EdhrecDto dto = await SourceEdhRecData(criteria, _cache);
+            EdhrecDto dto = await _edhrecService.SourceEdhRecData(criteria);
 
             var res = new {
                 EdhrecNodes = EdhrecDto.EDHREC_NODE.Values.ToArray(),

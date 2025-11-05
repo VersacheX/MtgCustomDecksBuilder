@@ -59,91 +59,91 @@ namespace BObj.Dto
         public string? Lang { get; set; }
         public string[]? Keywords { get; set; }
 
-        public static MtgCardDto FromEntity(MtgCard card, IMemoryCache cache)
-        {
-            return new MtgCardDto
-            {
-                Id = card.MtgCardPk,
-                Name = card.Name,
-                ImageUrl = card.ImageUrl,
-                Flavor = card.Flavor,
-                Artist = card.Artist,
-                Border = card.Border,
-                Cmc = card.Cmc,
-                ColorIdentity = card.ColorIdentity,
-                Colors = card.Colors,
-                Hand = card.Hand,
-                IsMultiColor = card.IsMultiColor,
-                IsColorless = card.IsColorless,
-                Layout = card.Layout,
-                Life = card.Life,
-                Loyalty = card.Loyalty,
-                ManaCost = card.ManaCost,
-                MultiverseId = card.MultiverseId,
-                Names = card.Names,
-                Number = card.Number,
-                OriginalText = card.OriginalText,
-                OriginalType = card.OriginalType,
-                Power = card.Power,
-                Printings = card.Printings,
-                Rarity = card.Rarity,
-                ReleaseDate = card.ReleaseDate,
-                Reserved = card.Reserved,
-                Set = card.Set,
-                SetName = card.SetName,
-                Source = card.Source,
-                Starter = card.Starter,
-                SubTypes = card.SubTypes,
-                SuperTypes = card.SuperTypes,
-                Text = card.Text,
-                Timeshifted = card.Timeshifted,
-                Toughness = card.Toughness,
-                Type = card.Type,
-                Types = card.Types,
-                Watermark = card.Watermark,
-                MtgCardId = card.Id,
-                TcgPlayerMarketValue = SetTcgPlayerMarketValue(card, cache),
-                MtgCardLegalities = card.MtgCardLegalities.Select(legality => new MtgCardLegalityDto
-                {
-                    Id = legality.MtgCardLegalityPk,
-                    Format = legality.Format,
-                    Legality = legality.Legality
-                }).ToList(),
-                MtgCardSets = card.MtgCardSets.Select(set => new MtgCardSetDto
-                {
-                    Id = set.MtgCardSetPk,
-                    SetName = set.MtgSetFkNavigation.Name,
-                    SetType = set.MtgSetFkNavigation.Type,
-                    MtgSetFk = set.MtgSetFk
-                }).ToList()
-            };
-        }
+        //public static MtgCardDto FromEntity(MtgCard card, IMemoryCache cache)
+        //{
+        //    return new MtgCardDto
+        //    {
+        //        Id = card.MtgCardPk,
+        //        Name = card.Name,
+        //        ImageUrl = card.ImageUrl,
+        //        Flavor = card.Flavor,
+        //        Artist = card.Artist,
+        //        Border = card.Border,
+        //        Cmc = card.Cmc,
+        //        ColorIdentity = card.ColorIdentity,
+        //        Colors = card.Colors,
+        //        Hand = card.Hand,
+        //        IsMultiColor = card.IsMultiColor,
+        //        IsColorless = card.IsColorless,
+        //        Layout = card.Layout,
+        //        Life = card.Life,
+        //        Loyalty = card.Loyalty,
+        //        ManaCost = card.ManaCost,
+        //        MultiverseId = card.MultiverseId,
+        //        Names = card.Names,
+        //        Number = card.Number,
+        //        OriginalText = card.OriginalText,
+        //        OriginalType = card.OriginalType,
+        //        Power = card.Power,
+        //        Printings = card.Printings,
+        //        Rarity = card.Rarity,
+        //        ReleaseDate = card.ReleaseDate,
+        //        Reserved = card.Reserved,
+        //        Set = card.Set,
+        //        SetName = card.SetName,
+        //        Source = card.Source,
+        //        Starter = card.Starter,
+        //        SubTypes = card.SubTypes,
+        //        SuperTypes = card.SuperTypes,
+        //        Text = card.Text,
+        //        Timeshifted = card.Timeshifted,
+        //        Toughness = card.Toughness,
+        //        Type = card.Type,
+        //        Types = card.Types,
+        //        Watermark = card.Watermark,
+        //        MtgCardId = card.Id,
+        //        TcgPlayerMarketValue = SetTcgPlayerMarketValue(card, cache),
+        //        MtgCardLegalities = card.MtgCardLegalities.Select(legality => new MtgCardLegalityDto
+        //        {
+        //            Id = legality.MtgCardLegalityPk,
+        //            Format = legality.Format,
+        //            Legality = legality.Legality
+        //        }).ToList(),
+        //        MtgCardSets = card.MtgCardSets.Select(set => new MtgCardSetDto
+        //        {
+        //            Id = set.MtgCardSetPk,
+        //            SetName = set.MtgSetFkNavigation.Name,
+        //            SetType = set.MtgSetFkNavigation.Type,
+        //            MtgSetFk = set.MtgSetFk
+        //        }).ToList()
+        //    };
+        //}
         
-        private static decimal? SetTcgPlayerMarketValue(MtgCard card, IMemoryCache cache)
-        {
-            decimal? resVal = null;
-            if (cache.TryGetValue("CardData", out List<ScryfallCardDto> cachedScryfallCards))
-            {
-                ScryfallCardDto[] possibleCards = cachedScryfallCards.Where(x => x.Name.ToLower() == card.Name.ToLower() && x.Set.ToLower() == card.Set.ToLower()).ToArray();
+        //private static decimal? SetTcgPlayerMarketValue(MtgCard card, IMemoryCache cache)
+        //{
+        //    decimal? resVal = null;
+        //    if (cache.TryGetValue("CardData", out List<ScryfallCardDto> cachedScryfallCards))
+        //    {
+        //        ScryfallCardDto[] possibleCards = cachedScryfallCards.Where(x => x.Name.ToLower() == card.Name.ToLower() && x.Set.ToLower() == card.Set.ToLower()).ToArray();
 
-                if (possibleCards.Length == 1)
-                {
-                    if (possibleCards[0]?.Prices?.Usd != null)
-                        resVal = decimal.Parse(possibleCards[0].Prices.Usd);
-                }
-                else if (possibleCards.Length > 1)
-                {
-                    ScryfallCardDto scryfallCard = possibleCards.Where(x => x.Artist == card.Artist).FirstOrDefault();
-                    if (scryfallCard?.Prices?.Usd != null)
-                    {
-                        resVal = decimal.Parse(scryfallCard.Prices.Usd);
-                    }
+        //        if (possibleCards.Length == 1)
+        //        {
+        //            if (possibleCards[0]?.Prices?.Usd != null)
+        //                resVal = decimal.Parse(possibleCards[0].Prices.Usd);
+        //        }
+        //        else if (possibleCards.Length > 1)
+        //        {
+        //            ScryfallCardDto scryfallCard = possibleCards.Where(x => x.Artist == card.Artist).FirstOrDefault();
+        //            if (scryfallCard?.Prices?.Usd != null)
+        //            {
+        //                resVal = decimal.Parse(scryfallCard.Prices.Usd);
+        //            }
 
-                }
-            }
+        //        }
+        //    }
 
-            return resVal;
-        }
+        //    return resVal;
+        //}
 
         public static MtgCardDto FromScryfallEntity(ScryfallCard card, Dictionary<string, List<ScryfallMtgSet>> cardVariants,
             List<ScryfallMtgSet> sets)

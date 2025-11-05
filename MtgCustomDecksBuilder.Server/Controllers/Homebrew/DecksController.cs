@@ -18,13 +18,13 @@ namespace MtgCustomDecksBuilder.Server.Controllers
     {
         private readonly MtgCustomDecksBuilderContext _masterContext;
         private readonly IMemoryCache _cache;
-        private readonly ImageProcessor _imageProcessor;
+        //private readonly ImageProcessor _imageProcessor;
 
-        public DecksController(MtgCustomDecksBuilderContext masterContext, IMemoryCache cache, ImageProcessor imageProcessor)
+        public DecksController(MtgCustomDecksBuilderContext masterContext, IMemoryCache cache/*, ImageProcessor imageProcessor*/)
         {
             _masterContext = masterContext;
             _cache = cache;
-            _imageProcessor = imageProcessor;
+            //_imageProcessor = imageProcessor;
         }
 
         [HttpPost]
@@ -38,6 +38,8 @@ namespace MtgCustomDecksBuilder.Server.Controllers
         [HttpGet("{id}")]
         public async Task<IActionResult> GetDeckImagesZip(int id)
         {
+            return BadRequest();
+
             // Retrieve the deck from the database
             UserDeck? deck = await _masterContext.UserDecks
                                         .Include(deck => deck.UserDeckCards)
@@ -49,17 +51,6 @@ namespace MtgCustomDecksBuilder.Server.Controllers
             }
 
             UserDeckDto userDeck = UserDeckDto.FromEntity(deck);
-
-            // Retrieve cached data
-            //if (!_cache.TryGetValue("MtgCardsCache", out List<MtgCard> cachedMtgCards))
-            //{
-            //    return BadRequest("Cache not found");
-            //}
-
-            //if (!_cache.TryGetValue("ScryfallCardsCache", out List<ScryfallCard> cachedMtgCards))
-            //{
-            //    return BadRequest("Cache not found");
-            //}
 
             if (!_cache.TryGetValue("MtgCardDtosCache", out List<MtgCardDto> cachedMtgCards))
             {
@@ -85,7 +76,7 @@ namespace MtgCustomDecksBuilder.Server.Controllers
                 MultiverseId = dto.MultiverseId
             }).ToList();
 
-            await _imageProcessor.ProcessImagesAsync(mtgCards);
+            //await _imageProcessor.ProcessImagesAsync(mtgCards);
 
             // Create a zip file
             string zipPath = Path.Combine(Path.GetTempPath(), $"deck_{id}.zip");
@@ -176,7 +167,6 @@ namespace MtgCustomDecksBuilder.Server.Controllers
                     .Include(x => x.MtgFormatFkNavigation)
                     .Include(x => x.DeckRuleCriteriaAllowedSets)
                         .ThenInclude(x=>x.ScryfallMtgSet)
-                        //.ThenInclude(x => x.MtgSetFkNavigation)
                     .Include(x => x.DeckRuleCriteriaSetTypes)
                         .ThenInclude(x => x.SetTypeFkNavigation)
                     .FirstOrDefault(x => x.DeckRuleCriterionPk == deck.DeckRuleCriteriaFk);

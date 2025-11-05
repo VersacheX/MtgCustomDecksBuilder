@@ -1,12 +1,15 @@
 
 <div class="mat-row">
-  <div class="col-md-12">
+  <!--<div class="col-md-12">
     <div *ngIf="selectedCommander" style="position: relative; display: inline-block; height: 300px">
       <img *ngIf="selectedPartner" [src]="getCardImageUrl(selectedPartner)" style="max-height: 250px; z-index: 0; position: absolute; top: 0px; left: 50%; transform: translateX(-50%);" />
       <img *ngIf="selectedCommander" [src]="getCardImageUrl(selectedCommander)" style="max-height: 250px; z-index: 1; position: relative; margin-top: 35px; margin-left: 35px;" />
     </div>
-  </div>
-  <div class="col-md-12">
+  </div>-->
+  <div>
+    <div *ngIf="selectedCommander" style="position: relative; display: inline-block; height: 250px">
+      <img *ngIf="selectedCommander" [src]="getCardImageUrl(selectedCommander)" style="max-height: 250px; z-index: 1; position: relative;" />
+    </div>
     <mat-form-field appearance="fill" style="width: 100%;">
       <mat-label>Commander</mat-label>
       <mat-select [(ngModel)]="selectedCommander" (selectionChange)="onCommanderChange($event.value)">
@@ -21,37 +24,25 @@
         </mat-option>
       </mat-select>
     </mat-form-field>
-
-    <div *ngIf="possiblePartners.length > 0">
-      <mat-form-field appearance="fill" style="width: 100%;">
-        <mat-label>Partner</mat-label>
-        <mat-select [(ngModel)]="selectedPartner" (selectionChange)="onPartnerChange($event.value)">
-          <mat-option [value]="null">[None]</mat-option>
-          <mat-option *ngFor="let partner of possiblePartners"
-                      cardImageHoverPopup
-                      [attr.data-card]="partner | json"
-                      [attr.data-voffset]="0.55"
-                      [attr.data-height]="350"
-                      [value]="partner">
-            {{ partner.Name }}
-          </mat-option>
-        </mat-select>
-      </mat-form-field>
+  </div>
+  <div *ngIf="possiblePartners.length > 0">
+    <div *ngIf="selectedPartner" style="position: relative; display: inline-block; height: 250px">
+      <img *ngIf="selectedPartner" [src]="getCardImageUrl(selectedPartner)" style="max-height: 250px; z-index: 1; position: relative; " />
     </div>
-    <!--<div class="col-md-6">
-    <select [(ngModel)]="selectedCommander" (ngModelChange)="onCommanderChange($event)" style="max-width: 250px;">
-      <option [ngValue]="null">[None]</option>
-      <option *ngFor="let commander of commanders" [ngValue]="commander">{{ commander.Name }}</option>
-    </select>
-
-    <div *ngIf="possiblePartners.length > 0">
-      <label>Partner Commander:</label>
-      <select [(ngModel)]="selectedPartner" (ngModelChange)="onPartnerChange($event)" style="max-width: 250px;">
-        <option [ngValue]="null">[None]</option>
-        <option *ngFor="let partner of possiblePartners" [ngValue]="partner">{{ partner.Name }}</option>
-      </select>
-    </div>
-    </div>-->
+    <mat-form-field appearance="fill" style="width: 100%;">
+      <mat-label>Partner</mat-label>
+      <mat-select [(ngModel)]="selectedPartner" (selectionChange)="onPartnerChange($event.value)">
+        <mat-option [value]="null">[None]</mat-option>
+        <mat-option *ngFor="let partner of possiblePartners"
+                    cardImageHoverPopup
+                    [attr.data-card]="partner | json"
+                    [attr.data-voffset]="0.55"
+                    [attr.data-height]="350"
+                    [value]="partner">
+          {{ partner.Name }}
+        </mat-option>
+      </mat-select>
+    </mat-form-field>
   </div>
 </div>
 

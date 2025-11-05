@@ -1,7 +1,4 @@
-﻿using BObj.External;
-using Newtonsoft.Json;
-using Persistence.Schema;
-using System.Diagnostics.Contracts;
+﻿using Persistence.Schema;
 namespace BObj.Scryfall
 {
     public class ScryfallCardDto
@@ -628,6 +625,7 @@ namespace BObj.Scryfall
         public string Tcgplayer { get; set; }
         public string Cardmarket { get; set; }
     }
+
     public class CardChangeReport
     {
         public bool MainCardChanged { get; set; }
@@ -639,5 +637,4 @@ namespace BObj.Scryfall
         public bool CardFacesChanged { get; set; }
         public List<string> FieldDifferences { get; set; } = new();
     }
-
 }
