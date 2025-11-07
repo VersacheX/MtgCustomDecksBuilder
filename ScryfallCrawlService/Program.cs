@@ -21,7 +21,7 @@ builder.Services.AddHttpClient();
 // Register in-memory cache
 builder.Services.AddMemoryCache();
 
-builder.Services.AddScoped<BulkDataLoaderService>();
+builder.Services.AddScoped<ScryfallBulkDataLoaderService>();
 
 builder.Services.AddScoped<ScryfallSetWorker>();
 builder.Services.AddScoped<ScryfallBulkDataWorker>();

@@ -67,7 +67,7 @@ namespace God
                     services.AddMemoryCache();
 
                     // Register your BulkDataLoaderService for later DI use
-                    services.AddTransient<BulkDataLoaderService>();
+                    services.AddTransient<ScryfallBulkDataLoaderService>();
                 });
 
     }

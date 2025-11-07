@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, Inject, OnInit, ViewChild } from '@angular/core';
+import { /*ChangeDetectorRef,*/ Component, Inject, OnInit, ViewChild } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
 import { DetailComponent } from '../../_controls/detail-component.component';
@@ -7,13 +7,13 @@ import { MatPaginator } from '@angular/material/paginator';
 import { MatSort, Sort } from '@angular/material/sort';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatDialog } from '@angular/material/dialog';
-import { CardDetailsDialog } from './card-detail-dialog.component';
+import { CardDetailsDialog } from './popup/card-detail-dialog.component';
 import { SuggestedCardModalComponent } from './popup/suggested-card-modal.component';
 import { ExistingComboModalComponent } from './popup/existing-combo-modal.component';
 import { SuggestedComboModalComponent } from './popup/suggested-combo-modal.component';
 import { SearchCardsComponent } from '../search-cards/search-cards.component';
 import { CommanderSelectionModalComponent } from './popup/commander-selection-modal.component';
-import { CreateDeckModalComponent } from './popup/create-deck-modal.component';
+//import { CreateDeckModalComponent } from './popup/create-deck-modal.component';
 
 @Component({
   selector: 'app-deck-builder',
@@ -41,7 +41,7 @@ export class DeckBuilderComponent extends DetailComponent implements OnInit {
   public showExportTable: boolean = false;
   public exportedData: string = '';
 
-  public displayedColumns: string[] = ['name', 'set', 'manaCost', 'value', 'actions'];
+  public displayedColumns: string[] = ['name', 'set', 'manaCost', /*'synergy',*/ 'actions'];
   public typeOrder = [
     'battle', 'planeswalker', 'creature', 'sorcery', 'instant',
     'artifact', 'enchantment', 'land'
@@ -49,28 +49,29 @@ export class DeckBuilderComponent extends DetailComponent implements OnInit {
 
   public showCommanderPopup: boolean = false;
 
-  constructor(private http: HttpClient, @Inject('BASE_URL') private baseUrl: string, public Route: ActivatedRoute, private changeDetectorRef: ChangeDetectorRef, public dialog: MatDialog) {
+  constructor(private http: HttpClient, @Inject('BASE_URL') private baseUrl: string, public Route: ActivatedRoute, /*private changeDetectorRef: ChangeDetectorRef,*/ public dialog: MatDialog) {
     super(Route);
   } 
 
-  override CreateData() {
-    const dialogRef = this.dialog.open(CreateDeckModalComponent, {
-      width: '500px',
-      data: { homebrew: null }
-    });
+  //override CreateData() {
+  //  const dialogRef = this.dialog.open(CreateDeckModalComponent, {
+  //    width: '500px',
+  //    data: { homebrew: null }
+  //  });
 
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.deckName = result.deckName;
-        this.selectedCommander = result.commander;
-        this.selectedCommander2 = result.partner;
-      }
-    });
-  }
+  //  dialogRef.afterClosed().subscribe(result => {
+  //    if (result) {
+  //      this.deckName = result.deckName;
+  //      this.selectedCommander = result.commander;
+  //      this.selectedCommander2 = result.partner;
+  //    }
+  //  });
+  //}
 
   override GetData() {
     this.http.get<any>(this.baseUrl + 'decks/GetById/' + this.BusinessObjectId).subscribe(result => {
-      
+
+      console.log(result.Homebrew);
       this.selectedHomebrew = result.Homebrew;
       this.selectedCommander = result.Commander1;
       this.selectedCommander2 = result.Commander2;

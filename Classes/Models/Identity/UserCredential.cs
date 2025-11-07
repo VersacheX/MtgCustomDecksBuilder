@@ -1,9 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
-using System.Diagnostics.CodeAnalysis;
-using System.Drawing.Printing;
-
-namespace MtgCustomDecksBuilder.Server.Models.Identity
+﻿namespace BObj.Models.Identity
 {
     public class UserCredential
     {

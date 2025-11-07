@@ -52,7 +52,8 @@ namespace MtgCustomDecksBuilder.Server.Controllers
 
             try
             {
-                resultSet = _masterContext.DeckRuleCriteria.Where(x => true)
+                resultSet = _masterContext.DeckRuleCriteria.Where(x => criteria == null || 
+                                                            (criteria.IsMasterDefault == true && x.IsMasterDefault == criteria.IsMasterDefault))
                     .Include(x => x.GameFormatFkNavigation)
                     .Include(x => x.MtgFormatFkNavigation)
                     .Include(x => x.DeckRuleCriteriaAllowedSets)
@@ -157,6 +158,7 @@ namespace MtgCustomDecksBuilder.Server.Controllers
 
     public class HomebrewSearchCriteria
     {
+        public bool? IsMasterDefault { get; set; }
         public string? CmcTo { get; set; }
         public string? Name { get; set; }
         public string? SetName { get; set; }
