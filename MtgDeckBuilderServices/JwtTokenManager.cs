@@ -1,16 +1,18 @@
 ﻿using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.IdentityModel.Tokens;
-using MtgCustomDecksBuilder.Server.Models.Identity;
+using BObj.Models.Identity;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Security.Claims;
 using System.Text;
+using Microsoft.Extensions.Configuration;
+using Microsoft.AspNetCore.Http;
 
-namespace MtgCustomDecksBuilder.Server.Services
+namespace MtgDeckBuilderServices
 {
     public interface IJwtTokenManager
     {
-        public string Authenticate(UserCredential user);
+        public string CreateToken(UserCredential user);
 
         Task<bool> IsCurrentActiveToken();
         Task DeactivateCurrentAsync();
@@ -32,7 +34,7 @@ namespace MtgCustomDecksBuilder.Server.Services
             _httpContextAccessor = httpContextAccessor;
         }
 
-        public string Authenticate(UserCredential user)
+        public string CreateToken(UserCredential user)
         {
             var key = _configuration.GetValue<string>("Jwt:Key");
             var keyBytes = Encoding.UTF8.GetBytes(key);
@@ -82,7 +84,7 @@ namespace MtgCustomDecksBuilder.Server.Services
 
         private string GetCurrentAsync()
         {
-            string authorizationHeader = _httpContextAccessor.HttpContext.Request.Cookies["ash_auth_cookie"];
+            string authorizationHeader = _httpContextAccessor.HttpContext.Request.Cookies["mtgdb_auth_cookie"];
 
             return authorizationHeader;
         }

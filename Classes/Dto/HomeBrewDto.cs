@@ -18,7 +18,7 @@ namespace BObj.Dto
             {
                 Id = entity.DeckRuleCriterionPk,
                 Name = entity.Name,
-                GameFormatName = entity.GameFormatFkNavigation.Name,
+                GameFormatName = entity.GameFormatFkNavigation?.Name,
                 AllowedSets = entity.DeckRuleCriteriaAllowedSets.Select(allowedSet => new AllowedSetDto
                 {
                     Id = allowedSet.MtgSetFk ?? 0,

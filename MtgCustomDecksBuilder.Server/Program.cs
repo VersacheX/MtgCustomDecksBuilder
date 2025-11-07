@@ -4,8 +4,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.IdentityModel.Tokens;
 using MtgCustomDecksBuilder.Server.Schema.ApplicationDbContext;
-using MtgCustomDecksBuilder.Server.Services;
-using MtgCustomDecksBuilder.Server.Tools;
 using MtgDeckBuilderServices;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
@@ -29,6 +27,7 @@ builder.Services.AddScoped<ScryfallBulkDataLoaderService>();
 builder.Services.AddScoped<MtgCardCacheService>();
 builder.Services.AddScoped<EdhrecApiService>();
 builder.Services.AddScoped<SpellBookApiService>();
+builder.Services.AddScoped<IMtgApiAuthorizationService, MtgApiAuthorizationService>();
 
 var allowSpecificOrigins = "_allowClientOrigin";
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
@@ -81,7 +80,7 @@ builder.Services.AddAuthentication(option =>
         {
             OnMessageReceived = context =>
             {
-                var token = context.Request.Cookies["ash_auth_cookie"];
+                var token = context.Request.Cookies["mtgdb_auth_cookie"];
                 context.Token = token;
                 return Task.CompletedTask;
             }
@@ -154,24 +153,6 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 var app = builder.Build();
-
-
-// Load bulk data into cache in a scoped service -- do not w3ait     --- scryfall data
-//using (var scope = app.Services.CreateScope())
-//{
-//    var dumpService = scope.ServiceProvider.GetRequiredService<ScryfallService>();
-//    await dumpService.GetDumpAsync();
-//}
-
-// Load bulk data into cache in a scoped service -- do not w3ait     --- scryfall data
-//Task.Run(async () =>
-//{
-//    using (var scope = app.Services.CreateScope())
-//    {
-//        var bulkDataLoader = scope.ServiceProvider.GetRequiredService<BulkDataLoaderService>();
-//        await bulkDataLoader.LoadBulkDataAsync();
-//    }
-//});
 
 ////////////////////////////////////////////////////////////////////////////// CACHING SECTION .... needs to be a dependency service. will later need to be rerun after an api call from the scryfall syncing background worker on completion
 using (var scope = app.Services.CreateScope())

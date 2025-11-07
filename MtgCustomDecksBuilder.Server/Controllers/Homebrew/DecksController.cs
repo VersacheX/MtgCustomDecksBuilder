@@ -30,9 +30,26 @@ namespace MtgCustomDecksBuilder.Server.Controllers
         [HttpPost]
         public async Task<IActionResult> GetUserDecks(GetUserDecksCriteria criteria)
         {
-            List<UserDeck> decks = await _masterContext.UserDecks.ToListAsync();
+            int userId = GetUserId();
 
-            return Ok(decks);
+            // Load decks for the logged-in user, including DeckRuleCriteria navigation property
+            var decks = await _masterContext.UserDecks
+                .Where(d => d.UserFk == userId)
+                .Include(d => d.DeckRuleCriteriaFkNavigation)
+                .ToListAsync();
+
+            // Map to UserDeckDto and populate Homebrew
+            var deckDtos = decks.Select(deck =>
+            {
+                var dto = UserDeckDto.FromEntity(deck);
+                if (deck.DeckRuleCriteriaFkNavigation != null)
+                {
+                    dto.Homebrew = HomebrewDto.FromEntity(deck.DeckRuleCriteriaFkNavigation);
+                }
+                return dto;
+            }).ToList();
+
+            return Ok(deckDtos);
         }
 
         [HttpGet("{id}")]
@@ -252,16 +269,17 @@ namespace MtgCustomDecksBuilder.Server.Controllers
 
                 criteria.DeckList = RemoveCommanderAndCompanion(criteria.DeckList, criteria.Commander1, criteria.Commander2, criteria.Companion);
 
+                int? id = criteria.Id;
                 if (criteria.Id > 0)
                 {
                     await UpdateDeck(criteria);
                 }
                 else
                 {
-                    await CreateNewDeck(criteria);
+                    id = await CreateNewDeck(criteria);
                 }
 
-                return Ok();
+                return Ok(id);
             }
             catch (Exception ex)
             {
@@ -281,7 +299,7 @@ namespace MtgCustomDecksBuilder.Server.Controllers
             return deckList;
         }
 
-        private async Task CreateNewDeck(SaveDeckCriteria criteria)
+        private async Task<int> CreateNewDeck(SaveDeckCriteria criteria)
         {
             var userDeck = new UserDeck
             {
@@ -314,6 +332,8 @@ namespace MtgCustomDecksBuilder.Server.Controllers
 
             _masterContext.UserDecks.Add(userDeck);
             await _masterContext.SaveChangesAsync();
+
+            return userDeck.UserDeckPk;
         }
 
         private void AddCardIfNotNull(List<UserDeckCard> cards, MtgCardDto cardDto, bool isCommander, bool isCompanion)

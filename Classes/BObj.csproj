@@ -24,4 +24,8 @@
     <None Include="C:\Users\Admin\source\repos\MtgCustomDecksBuilder\Classes\Dto\.editorconfig" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Models\SearchCriteria\" />
+  </ItemGroup>
+
 </Project>

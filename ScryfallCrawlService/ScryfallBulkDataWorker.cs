@@ -1,5 +1,4 @@
 using MtgDeckBuilderServices;
-using Microsoft.Extensions.Logging;
 
 namespace ScryfallCrawlService
 {
@@ -24,7 +23,7 @@ namespace ScryfallCrawlService
             try
             {
                 using var scope = _scopeFactory.CreateScope();
-                var bulkDataLoaderService = scope.ServiceProvider.GetRequiredService<BulkDataLoaderService>();
+                var bulkDataLoaderService = scope.ServiceProvider.GetRequiredService<ScryfallBulkDataLoaderService>();
 
                 lastProcessedIndex = await bulkDataLoaderService.LoadBulkDataAsync(startIndex, downloadFresh, stoppingToken);
                 return lastProcessedIndex;

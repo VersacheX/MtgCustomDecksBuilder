@@ -45,7 +45,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Models\SearchCriteria\" />
+    <Folder Include="Services\" />
   </ItemGroup>
 
 </Project>
