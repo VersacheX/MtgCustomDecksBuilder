@@ -1,19 +1,8 @@
+using BObj.Dto;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.SqlClient;
-using Microsoft.EntityFrameworkCore;
-using Newtonsoft.Json;
-using MtgCustomDecksBuilder.Server.Tools;
-using System.Data;
-using System.Data.Common;
-using System.Net.Http.Headers;
-using MtgApiManager.Lib.Service;
-using MtgApiManager.Lib.Core;
-using MtgApiManager.Lib.Model;
-using System.Net;
 using Persistence.Schema;
-using BObj.Scryfall;
-using BObj.Dto;
+using System.Data;
 
 namespace MtgCustomDecksBuilder.Server.Controllers
 {

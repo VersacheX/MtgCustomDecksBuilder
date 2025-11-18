@@ -1,5 +1,8 @@
-﻿using Newtonsoft.Json;
+﻿//using Newtonsoft.Json;
 using System.Data;
+using System.Data.Entity.Core.Common.CommandTrees.ExpressionBuilder;
+using System.Text;
+using System.Text.Json;
 
 namespace MtgCustomDecksBuilder.Server.Tools
 {
@@ -20,7 +23,7 @@ namespace MtgCustomDecksBuilder.Server.Tools
                 rows.Add(row);
             }
 
-            return JsonConvert.SerializeObject(rows);
+            return JsonSerializer.Serialize(rows);
         }
 
         public static string SerializeJsonObjectFromDataTable(DataTable dt)
@@ -37,7 +40,7 @@ namespace MtgCustomDecksBuilder.Server.Tools
                 }
             }
 
-            return JsonConvert.SerializeObject(row);
+            return JsonSerializer.Serialize(row);            
         }
     }
 }

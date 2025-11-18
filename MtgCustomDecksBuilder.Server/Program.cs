@@ -5,8 +5,8 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.IdentityModel.Tokens;
 using MtgCustomDecksBuilder.Server.Schema.ApplicationDbContext;
 using MtgDeckBuilderServices;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Serialization;
+//using Newtonsoft.Json;
+//using Newtonsoft.Json.Serialization;
 using Persistence.Schema;
 using System.Net;
 using System.Text;
@@ -49,7 +49,7 @@ builder.Services.AddCors(options =>
 builder.Services.AddDbContext<MtgDeckBuilderIdentityContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("MtgDeckBuilderIdentity")));
 
-builder.Services.AddDefaultIdentity<IdentityUser>(options =>
+builder.Services.AddDefaultIdentity<MyUser>(options =>
                 options.SignIn.RequireConfirmedAccount = true)
     .AddEntityFrameworkStores<MtgDeckBuilderIdentityContext>();
 
@@ -109,14 +109,15 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 {
     options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
     options.JsonSerializerOptions.PropertyNamingPolicy = null;
-}).AddNewtonsoftJson(options =>
-{
-    options.SerializerSettings.ReferenceLoopHandling = ReferenceLoopHandling.Ignore;
-    options.SerializerSettings.ContractResolver = new DefaultContractResolver
-    {
-        NamingStrategy = new DefaultNamingStrategy() // Ensures Pascal case
-    };
 });
+//    .AddNewtonsoftJson(options =>
+//{
+//    options.SerializerSettings.ReferenceLoopHandling = ReferenceLoopHandling.Ignore;
+//    options.SerializerSettings.ContractResolver = new DefaultContractResolver
+//    {
+//        NamingStrategy = new DefaultNamingStrategy() // Ensures Pascal case
+//    };
+//});
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 

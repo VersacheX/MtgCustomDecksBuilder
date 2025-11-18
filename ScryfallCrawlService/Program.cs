@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using MtgDeckBuilderServices;
 using Persistence.Schema;
 using ScryfallCrawlService;
+using System.Text.Json;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -32,6 +33,12 @@ builder.Services.AddHostedService<ScryfallCoordinatorWorker>();
 
 // FIX: Use builder.Host.UseWindowsService() instead of builder.UseWindowsService()
 builder.Services.AddWindowsService();
+
+//builder.Services.Configure<JsonSerializerOptions>(options =>
+//{
+//    options.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower; // Use snake_case for JSON property names
+//    options.PropertyNameCaseInsensitive = true; // Allow case-insensitive matching
+//});
 
 var host = builder.Build();
 

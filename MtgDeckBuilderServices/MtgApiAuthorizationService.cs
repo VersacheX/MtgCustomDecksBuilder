@@ -63,7 +63,14 @@ namespace MtgDeckBuilderServices
 #if DEBUG
             options.Secure = false;
 #endif
-            context.Response.Cookies.Append("mtgdb_auth_cookie", token, options);
+            try
+            {
+                context.Response.Cookies.Append("mtgdb_auth_cookie", token, options);
+            }
+            catch (Exception ex)
+            {
+
+            }
         }
 
         public async Task<UserCredential?> AuthenticateAndSignInAsync(HttpContext context, string username, string password)

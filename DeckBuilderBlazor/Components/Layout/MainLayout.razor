@@ -1,0 +1,76 @@
+﻿@rendermode InteractiveAuto
+
+@using DeckBuilderBlazor.Components.Modals
+@using Microsoft.AspNetCore.Components.Authorization
+@using MtgDeckBuilderServices
+@inherits LayoutComponentBase
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthProvider
+@inject IMtgApiAuthorizationService AuthService
+@inject IHttpContextAccessor HttpContextAccessor
+
+<div class="page">
+    <div class="sidebar">
+        <NavMenu />
+    </div>
+
+    <main>
+        <div class="top-row px-4">
+            @if (!isLoggedIn)
+            {
+                <button class="btn btn-primary" @onclick="ShowLoginModal">Log In</button>
+            }
+            else
+            {
+                <button class="btn btn-secondary" @onclick="LogOut">Log Out</button>
+            }
+        </div>
+
+        <LoginModal IsOpen="@showLoginModal"
+                    IsOpenChanged="@((v) => showLoginModal = v)"
+                    OnLoginSuccess="OnLoginSuccess" />
+
+        <article class="content px-4">
+            @Body
+        </article>
+    </main>
+</div>
+
+<div id="blazor-error-ui">
+    An unhandled error has occurred.
+    <a href="" class="reload">Reload</a>
+    <a class="dismiss">🗙</a>
+</div>
+
+@code {
+    private bool isLoggedIn;
+    private bool showLoginModal;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await UpdateAuthState();
+    }
+
+    private async Task UpdateAuthState()
+    {
+        var authState = await AuthProvider.GetAuthenticationStateAsync();
+        isLoggedIn = authState.User.Identity?.IsAuthenticated ?? false;
+        StateHasChanged();
+    }
+
+    private void ShowLoginModal()
+    {
+        showLoginModal = true;
+    }
+
+    private async Task OnLoginSuccess()
+    {
+        await UpdateAuthState();
+    }
+
+    private async Task LogOut()
+    {
+        await AuthService.LogoutAsync(HttpContextAccessor.HttpContext);
+        await UpdateAuthState();        
+    }
+}

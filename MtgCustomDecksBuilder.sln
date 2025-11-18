@@ -17,6 +17,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ScryfallCrawlService", "Scr
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MtgDeckBuilderServices", "MtgDeckBuilderServices\MtgDeckBuilderServices.csproj", "{80AFCDC8-630F-A1D4-A997-82F2225C4A2D}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DeckBuilderBlazor", "DeckBuilderBlazor\DeckBuilderBlazor.csproj", "{175870A2-1003-4A50-8FD8-3FD58B53D02B}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -69,6 +71,12 @@ Global
 		{80AFCDC8-630F-A1D4-A997-82F2225C4A2D}.Release|Any CPU.Build.0 = Release|Any CPU
 		{80AFCDC8-630F-A1D4-A997-82F2225C4A2D}.Stg|Any CPU.ActiveCfg = Stg|Any CPU
 		{80AFCDC8-630F-A1D4-A997-82F2225C4A2D}.Stg|Any CPU.Build.0 = Stg|Any CPU
+		{175870A2-1003-4A50-8FD8-3FD58B53D02B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{175870A2-1003-4A50-8FD8-3FD58B53D02B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{175870A2-1003-4A50-8FD8-3FD58B53D02B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{175870A2-1003-4A50-8FD8-3FD58B53D02B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{175870A2-1003-4A50-8FD8-3FD58B53D02B}.Stg|Any CPU.ActiveCfg = Debug|Any CPU
+		{175870A2-1003-4A50-8FD8-3FD58B53D02B}.Stg|Any CPU.Build.0 = Debug|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
