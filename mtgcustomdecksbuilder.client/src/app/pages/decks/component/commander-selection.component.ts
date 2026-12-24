@@ -61,7 +61,12 @@ export class CommanderSelectionComponent implements OnInit, OnChanges {
     this.selectedCommander = commander;
     this.commanderSelected.emit(commander);
 
-    const keywords = commander.Keywords || [];
+    if (!commander) {
+      this.selectedPartner = null;
+      this.possiblePartners = [];
+      this.partnerSelected.emit(null);
+      return;
+    }
 
     var partnerOptions = this.getPartnerOptions();
     if (partnerOptions && partnerOptions.length > 0) {
@@ -91,7 +96,7 @@ export class CommanderSelectionComponent implements OnInit, OnChanges {
     if (exclusive) return [exclusive];
     if (this.isFriendsForever(this.selectedCommander)) return this.getFriendsForeverOptions();
     if (this.isBackground(this.selectedCommander)) return this.getBackgroundCommanderOptions();
-    if (this.isBackgroundCommander(this.selectedCommander.Text.toLowerCase())) return this.getBackgroundOptions();
+    if (this.isBackgroundCommander(this.selectedCommander.Text?.toLowerCase())) return this.getBackgroundOptions();
     if (this.isPartnerCharacterSelect(this.selectedCommander)) return this.getPartnerCharacterSelectOptions();
     if (this.isGenericPartner(this.selectedCommander)) return this.getGenericPartners();
 

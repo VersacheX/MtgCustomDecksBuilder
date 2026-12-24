@@ -148,7 +148,9 @@ namespace BObj.Dto
         public static MtgCardDto FromScryfallEntity(ScryfallCard card, Dictionary<string, List<ScryfallMtgSet>> cardVariants,
             List<ScryfallMtgSet> sets)
         {
-            List<ScryfallMtgSet> existSets = cardVariants[card.OracleId];
+            List<ScryfallMtgSet> existSets = !string.IsNullOrWhiteSpace(card.OracleId) && cardVariants.TryGetValue(card.OracleId, out var variants)
+                ? variants
+                : new List<ScryfallMtgSet>();
 
             return new MtgCardDto
             {

@@ -219,7 +219,7 @@ export class DeckBuilderComponent extends DetailComponent implements OnInit {
   }
 
   IsCardLegal(card: any) {
-    if (!this.canHaveUnlimitedCopies(card) && this.getStackCount(card) > 1)
+    if (this.getStackCount(card) > this.getMaxCopiesAllowed(card))
       return false;
 
     if (this.selectedCommander || this.selectedCommander2 || !card.ColorIdentity || card.ColorIdentity === '') {
@@ -317,7 +317,45 @@ export class DeckBuilderComponent extends DetailComponent implements OnInit {
       .split(',')
       .map(x => x.trim().toLowerCase());
 
-    return superTypes.includes('basic');
+    if (superTypes.includes('basic'))
+      return true;
+
+    const text = (card?.Text ?? '').toLowerCase();
+    return text.includes('any number of cards named');
+  }
+
+  getMaxCopiesAllowed(card: any): number {
+    if (this.canHaveUnlimitedCopies(card))
+      return Number.MAX_SAFE_INTEGER;
+
+    const text = (card?.Text ?? '').toLowerCase();
+    const explicitLimitMatch = text.match(/up to (\w+) cards named/i);
+    if (explicitLimitMatch && explicitLimitMatch[1]) {
+      const numberWordMap: Record<string, number> = {
+        one: 1,
+        two: 2,
+        three: 3,
+        four: 4,
+        five: 5,
+        six: 6,
+        seven: 7,
+        eight: 8,
+        nine: 9,
+        ten: 10
+      };
+
+      const word = explicitLimitMatch[1].toLowerCase();
+      const numeric = Number.parseInt(word, 10);
+      if (!Number.isNaN(numeric))
+        return numeric;
+
+      if (numberWordMap[word])
+        return numberWordMap[word];
+    }
+
+    const formatName = (this.selectedHomebrew?.GameFormatName ?? '').toLowerCase();
+    const singletonFormats = ['commander', 'brawl', 'oathbreaker', 'historic brawl', 'pauper commander'];
+    return singletonFormats.includes(formatName) ? 1 : 4;
   }
 
   getTypeCardCount(type: string): number {
