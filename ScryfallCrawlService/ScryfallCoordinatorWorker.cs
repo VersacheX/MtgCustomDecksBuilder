@@ -29,10 +29,21 @@ public class ScryfallCoordinatorWorker : BackgroundService
             if (state.CurrentStep == Step.SetDownload)
             {
                 // Run set download
-                using (var scope = _services.CreateScope())
+                try
                 {
+                    using var scope = _services.CreateScope();
                     var setWorker = scope.ServiceProvider.GetRequiredService<ScryfallSetWorker>();
                     await setWorker.RunAsync(stoppingToken);
+                }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Set download failed; retrying in one minute.");
+                    await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken);
+                    continue;
                 }
                 state.CurrentStep = Step.BulkDownload;
                 await SaveStateAsync(state);
@@ -112,7 +123,7 @@ public class ScryfallCoordinatorWorker : BackgroundService
         }
     }
 
-    // In ScryfallCoordinatorWorker — add a static shared instance
+    // In ScryfallCoordinatorWorker â€” add a static shared instance
     private static readonly JsonSerializerOptions _jsonOptions = new() { WriteIndented = true };
 
     private async Task SaveStateAsync(StateModel state)
