@@ -5,6 +5,10 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.IdentityModel.Tokens;
 using MtgCustomDecksBuilder.Server.Schema.ApplicationDbContext;
 using MtgDeckBuilderServices;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Serialization;
+
+
 //using Newtonsoft.Json;
 //using Newtonsoft.Json.Serialization;
 using Persistence.Schema;
