@@ -202,7 +202,7 @@ namespace BObj.Dto
                                             .SelectMany(MapScryfallLegalities)
                                             .ToList(),
                 // Sets
-                MtgCardSets = existSets.Select(MtgCardSetDto.FromScryfallEntity).ToList(),
+                MtgCardSets = existSets.DistinctBy(set => set.Id).Select(MtgCardSetDto.FromScryfallEntity).ToList(),
                 ScryfallCardFaces = card.ScryfallCardFaces.Select(face => new ScryfallCardFaceDto
                 {
                     ScryfallCardFacePK = face.ScryfallCardFacePk,
