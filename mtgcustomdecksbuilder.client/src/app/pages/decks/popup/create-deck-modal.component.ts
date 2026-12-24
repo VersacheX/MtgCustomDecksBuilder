@@ -44,6 +44,26 @@ export class CreateDeckModalComponent implements OnInit {
     this.selectedPartner = partner;
   }
 
+  onHomebrewChange() {
+    if (!this.requiresCommander()) {
+      this.selectedCommander = null;
+      this.selectedPartner = null;
+    }
+  }
+
+  requiresCommander(): boolean {
+    const formatName = (this.selectedHomebrew?.GameFormatName ?? this.selectedHomebrew?.gameFormatName ?? '').toLowerCase();
+    const commanderFormats = ['commander', 'brawl', 'historic brawl', 'oathbreaker', 'pauper commander'];
+    return commanderFormats.includes(formatName);
+  }
+
+  canSave(): boolean {
+    if (!this.deckName)
+      return false;
+
+    return !this.requiresCommander() || !!this.selectedCommander;
+  }
+
   SaveData() {
     let deckList: any[] = [];
     if (this.selectedCommander)

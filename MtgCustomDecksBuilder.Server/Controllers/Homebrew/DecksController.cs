@@ -328,7 +328,13 @@ namespace MtgCustomDecksBuilder.Server.Controllers
 
             int? savedDeckId = saveCriteria.Id;
             if (saveCriteria.Id > 0)
-                await UpdateDeck(saveCriteria);
+            {
+                var updateResult = await UpdateDeck(saveCriteria);
+                if (updateResult is not OkResult && updateResult is not OkObjectResult)
+                {
+                    return updateResult;
+                }
+            }
             else
                 savedDeckId = await CreateNewDeck(saveCriteria);
 
