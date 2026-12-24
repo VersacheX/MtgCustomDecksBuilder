@@ -7,10 +7,10 @@ describe('CommanderSelectionComponent', () => {
   let fixture: ComponentFixture<CommanderSelectionComponent>;
 
   const commandersMock = [
-    { Name: 'A', Oracle_Text: 'Partner', Power: '2', Toughness: '2' },
-    { Name: 'B', Oracle_Text: 'Partner with A', Power: '2', Toughness: '2' },
-    { Name: 'C', Oracle_Text: 'Partner', Power: '2', Toughness: '2' },
-    { Name: 'D', Oracle_Text: '', Power: '2', Toughness: '2' }
+    { Name: 'A', Text: 'Partner', Keywords: ['Partner'], Power: '2', Toughness: '2' },
+    { Name: 'B', Text: 'Partner with A', Keywords: ['Partner with'], Power: '2', Toughness: '2' },
+    { Name: 'C', Text: 'Partner', Keywords: ['Partner'], Power: '2', Toughness: '2' },
+    { Name: 'D', Text: '', Keywords: [], Power: '2', Toughness: '2' }
   ];
 
   beforeEach(async () => {
