@@ -7,7 +7,7 @@ trigger:
 - master
 
 pool:
-  vmImage: 'windows-latest'
+  vmImage: 'ubuntu-latest'
 
 variables:
   solution: '**/*.sln'
@@ -20,15 +20,15 @@ steps:
   clean: true
   fetchDepth: 0
 
-# - script: echo $(Build.SourceVersion) - $(Build.SourceBranch)
-#   displayName: 'Display Source Version'
+- script: echo $(Build.SourceVersion) - $(Build.SourceBranch)
+  displayName: 'Display Source Version'
 
-# - script: dir $(Build.SourcesDirectory)
-#   displayName: 'List DIR Contents'
-# - script: dir $(Build.SourcesDirectory)\mtgcustomdecksbuilder.client
-#   displayName: 'List DIR Contents client'
-# - script: dir $(Build.SourcesDirectory)\mtgcustomdecksbuilder.server
-#   displayName: 'List DIR Contents server'
+- script: dir $(Build.SourcesDirectory)
+  displayName: 'List DIR Contents'
+- script: dir $(Build.SourcesDirectory)\mtgcustomdecksbuilder.client
+  displayName: 'List DIR Contents client'
+- script: dir $(Build.SourcesDirectory)\mtgcustomdecksbuilder.server
+  displayName: 'List DIR Contents server'
 
 - task: NuGetToolInstaller@1
 
@@ -36,30 +36,31 @@ steps:
   inputs:
     restoreSolution: '$(solution)'
 
-# - task: VSBuild@1
-#   inputs:
-#     solution: 'MtgCustomDecksBuilder.Server/MtgCustomDecksBuilder.Server.csproj'
-#     msbuildArgs: '/p:DeployOnBuild=true /p:WebPublishMethod=Package /p:PackageAsSingleFile=true /p:SkipInvalidConfigurations=true /p:DesktopBuildPackageLocation="$(build.artifactStagingDirectory)\WebApp.Staging.zip" /p:DeployIisAppPath="Default Web Site"'
-#     platform: '$(buildPlatform)'
-#     configuration: '$(buildConfigurationStaging)'
-#   displayName: 'Build Staging Server'
+- task: VSBuild@1
+  inputs:
+    solution: 'MtgCustomDecksBuilder.Server/MtgCustomDecksBuilder.Server.csproj'
+    msbuildArgs: '/p:DeployOnBuild=true /p:WebPublishMethod=Package /p:PackageAsSingleFile=true /p:SkipInvalidConfigurations=true /p:DesktopBuildPackageLocation="$(build.artifactStagingDirectory)\WebApp.Staging.zip" /p:DeployIisAppPath="Default Web Site"'
+    platform: '$(buildPlatform)'
+    configuration: '$(buildConfigurationStaging)'
+  displayName: 'Build Staging Server'
 
-- script: |
-    dotnet publish MtgCustomDecksBuilder.Server/MtgCustomDecksBuilder.Server.csproj -c $(buildConfigurationStaging) -o $(Build.ArtifactStagingDirectory)/docker-server-staging
-  displayName: 'Publish .NET Server for Docker (Staging)'
+- task: VSTest@2
+  inputs:
+    platform: '$(buildPlatform)'
+    configuration: '$(buildConfigurationStaging)'
 
-# - task: VSTest@2
-#   inputs:
-#     platform: '$(buildPlatform)'
-#     configuration: '$(buildConfigurationStaging)'
+- task: VSBuild@1
+  inputs:
+    solution: 'MtgCustomDecksBuilder.Server/MtgCustomDecksBuilder.Server.csproj'
+    msbuildArgs: '/p:DeployOnBuild=true /p:WebPublishMethod=Package /p:PackageAsSingleFile=true /p:SkipInvalidConfigurations=true /p:DesktopBuildPackageLocation="$(build.artifactStagingDirectory)\WebApp.Production.zip" /p:DeployIisAppPath="Default Web Site"'
+    platform: '$(buildPlatform)'
+    configuration: '$(buildConfigurationRelease)'
+  displayName: 'Build Production Server'
 
-# - task: VSBuild@1
-#   inputs:
-#     solution: 'MtgCustomDecksBuilder.Server/MtgCustomDecksBuilder.Server.csproj'
-#     msbuildArgs: '/p:DeployOnBuild=true /p:WebPublishMethod=Package /p:PackageAsSingleFile=true /p:SkipInvalidConfigurations=true /p:DesktopBuildPackageLocation="$(build.artifactStagingDirectory)\WebApp.Production.zip" /p:DeployIisAppPath="Default Web Site"'
-#     platform: '$(buildPlatform)'
-#     configuration: '$(buildConfigurationRelease)'
-#   displayName: 'Build Production Server'
+- task: VSTest@2
+  inputs:
+    platform: '$(buildPlatform)'
+    configuration: '$(buildConfigurationRelease)'
 
 - script: |
     dotnet publish MtgCustomDecksBuilder.Server/MtgCustomDecksBuilder.Server.csproj -c $(buildConfigurationRelease) -o $(Build.ArtifactStagingDirectory)/docker-server-production
@@ -82,7 +83,7 @@ steps:
     script: 'npm install'
 
 - script: |
-    npx ng build mtgcustomdecksbuilder.client --configuration=staging
+    npm run build mtgcustomdecksbuilder.client --configuration=staging
   workingDirectory: 'mtgcustomdecksbuilder.client'
   displayName: 'Build Angular Client (Staging)'
 
@@ -110,18 +111,20 @@ steps:
   displayName: 'Copy Dockerfile into Angular Build Folder'
   inputs:
     SourceFolder: '$(Build.SourcesDirectory)/mtgcustomdecksbuilder.client'
-    Contents: 'Dockerfile'
-    TargetFolder: '$(Build.SourcesDirectory)/mtgcustomdecksbuilder.client/dist/mtgcustomdecksbuilder.client'
+    Contents: |
+      **/Dockerfile
+      dist/**
+    TargetFolder: '$(Build.ArtifactStagingDirectory)/docker-client-staging'
 
 - task: PublishBuildArtifacts@1
   displayName: 'Publish Angular Artifact (Staging)'
   inputs:
-    pathToPublish: '$(Build.SourcesDirectory)/mtgcustomdecksbuilder.client/dist/mtgcustomdecksbuilder.client'
+    pathToPublish: '$(Build.ArtifactStagingDirectory)/docker-client-staging'
     artifactName: 'docker-client-staging'
     publishLocation: 'Container'
 
 - script: |
-    npx ng build mtgcustomdecksbuilder.client --configuration=production
+    npm run build mtgcustomdecksbuilder.client --configuration=production
   workingDirectory: 'mtgcustomdecksbuilder.client'
   displayName: 'Build Angular Client (Production)'
 
@@ -145,25 +148,27 @@ steps:
     Contents: '**'
     TargetFolder: '$(Build.SourcesDirectory)/mtgcustomdecksbuilder.client/dist/mtgcustomdecksbuilder.client'
 - task: CopyFiles@2
-  displayName: 'Copy Dockerfile into Angular Build Folder (Production)'
+  displayName: 'Prepare Docker Context for Angular Client (Production)'
   inputs:
-    SourceFolder: '$(Build.SourcesDirectory)/mtgcustomdecksbuilder.client'
-    Contents: 'Dockerfile'
-    TargetFolder: '$(Build.SourcesDirectory)/mtgcustomdecksbuilder.client/dist/mtgcustomdecksbuilder.client'
+    SourceFolder: 'mtgcustomdecksbuilder.client'
+    Contents: |
+      **/Dockerfile
+      dist/**
+    TargetFolder: '$(Build.ArtifactStagingDirectory)/docker-client-production'
 
 - task: PublishBuildArtifacts@1
   displayName: 'Publish Angular Artifact (Production)'
   inputs:
-    pathToPublish: '$(Build.SourcesDirectory)/mtgcustomdecksbuilder.client/dist/mtgcustomdecksbuilder.client'
+    pathToPublish: '$(Build.ArtifactStagingDirectory)/docker-client-production'
     artifactName: 'docker-client-production'
     publishLocation: 'Container'
 
-# - task: ExtractFiles@1
-#   displayName: 'Extract .NET Server Artifact (Staging)'
-#   inputs:
-#     archiveFilePatterns: '$(build.artifactStagingDirectory)/WebApp.Staging.zip'
-#     destinationFolder: '$(Build.ArtifactStagingDirectory)/docker-server-staging'
-#     cleanDestinationFolder: true
+- task: ExtractFiles@1
+  displayName: 'Extract .NET Server Artifact (Staging)'
+  inputs:
+    archiveFilePatterns: '$(build.artifactStagingDirectory)/WebApp.Staging.zip'
+    destinationFolder: '$(Build.ArtifactStagingDirectory)/docker-server-staging'
+    cleanDestinationFolder: true
 
 - task: CopyFiles@2
   displayName: 'Add Dockerfile to Server Context (Staging)'
@@ -179,12 +184,12 @@ steps:
     artifactName: 'docker-server-staging'
     publishLocation: 'Container'
 
-# - task: ExtractFiles@1
-#   displayName: 'Extract .NET Server Artifact (Production)'
-#   inputs:
-#     archiveFilePatterns: '$(build.artifactStagingDirectory)/WebApp.Production.zip'
-#     destinationFolder: '$(Build.ArtifactStagingDirectory)/docker-server-production'
-#     cleanDestinationFolder: true
+- task: ExtractFiles@1
+  displayName: 'Extract .NET Server Artifact (Production)'
+  inputs:
+    archiveFilePatterns: '$(build.artifactStagingDirectory)/WebApp.Production.zip'
+    destinationFolder: '$(Build.ArtifactStagingDirectory)/docker-server-production'
+    cleanDestinationFolder: true
 
 - task: CopyFiles@2
   displayName: 'Add Dockerfile to Server Context (Production)'

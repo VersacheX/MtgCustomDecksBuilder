@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using MtgDeckBuilderServices;
 using Persistence.Schema;
 
@@ -40,10 +41,42 @@ namespace God
             #endregion
 
             // Instantiate the loader and run it
-            //var loader = new ScryfallBulkDataLoaderService(httpClientFactory, dbContext);
-            //await loader.LoadBulkDataAsync();
-            //await loader.LoadBulkDataAsync();
+            try
+            {
+                var loader = new BulkDataLoaderService(httpClientFactory, dbContext);
+                await loader.LoadBulkDataAsync();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error Occorued: " + ex.ToString());
+            }
 
+            Console.WriteLine("Press enter to exit");
+            Console.ReadLine();
+            //var admin = dbContext.Users.FirstOrDefault();
+            //    admin.Password = ComputeSha256Hash(admin.Password, "EXAMPLE_SALT_DO_NOT_USE_IN_PROD");
+
+            //dbContext.SaveChanges();
+
+            //var deckRuleCriterion = dbContext.DeckRuleCriteria
+            //    .Include(d => d.GameFormatFkNavigation)
+            //    .Include(d => d.DeckRuleCriteriaAllowedSets)
+            //        .ThenInclude(allowedSet => allowedSet.MtgSetFkNavigation)
+            //    .Include(d => d.DeckRuleCriteriaSetTypes)
+            //        .ThenInclude(setType => setType.SetTypeFkNavigation)
+            //    .First();
+            //EdhrecDto dto = await EdhrecApi.SourceEdhRecData(new EdhrecApi.EdhrecSearchCriteria()
+            //{
+            //    CommanderName = "Nicol Bolas",
+            //    Homebrew = HomebrewDto.FromEntity(deckRuleCriterion)
+            //}, null);
+        }
+        public static string ComputeSha256Hash(string input, string salt)
+        {
+            using var sha256 = SHA256.Create();
+            var bytes = Encoding.UTF8.GetBytes(input + salt);
+            var hashBytes = sha256.ComputeHash(bytes);
+            return BitConverter.ToString(hashBytes).Replace("-", "").ToLowerInvariant();
         }
 
         static IHostBuilder CreateHostBuilder(string[] args) =>
@@ -53,7 +86,12 @@ namespace God
                     // Register EF Core DbContext
                     services.AddDbContext<MtgCustomDecksBuilderContext>(options =>
                     {
-                        options.UseSqlServer("Data Source=DESKTOP-3K6IPDC;Initial Catalog=MtgCustomDecksBuilder;Integrated Security=True;Trust Server Certificate=True");
+                        var silentLoggerFactory = LoggerFactory.Create(builder => {
+                            builder.SetMinimumLevel(LogLevel.None); // No logs emitted
+                        });
+
+                        options.UseSqlServer("Data Source=DESKTOP-3K6IPDC;Initial Catalog=MtgCustomDecksBuilder;Integrated Security=True;Trust Server Certificate=True")
+                            .UseLoggerFactory(silentLoggerFactory);
 #if DEBUG
                         //options.EnableSensitiveDataLogging(); // Enable sensitive data logging
                         //options.EnableDetailedErrors(); // Enable detailed error messages
