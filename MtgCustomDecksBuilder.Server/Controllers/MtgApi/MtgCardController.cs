@@ -242,7 +242,7 @@ namespace MtgCustomDecksBuilder.Server.Controllers
             // Legendary with numeric Power and Toughness
             if (supertypes.Contains("legendary") &&
                 (int.TryParse(card.Power, out var power) || card.Power?.IndexOf("*") >= 0) &&
-                (int.TryParse(card.Toughness, out var toughness) || card.Power?.IndexOf("*") >= 0))
+                (int.TryParse(card.Toughness, out var toughness) || card.Toughness?.IndexOf("*") >= 0))
                 return true;
 
             // Legendary Planeswalker with "can be your commander" in text
