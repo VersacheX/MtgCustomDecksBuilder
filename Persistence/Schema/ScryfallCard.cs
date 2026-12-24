@@ -7,6 +7,7 @@ namespace Persistence.Schema
     {
         public ScryfallCard()
         {
+            UserDeckCards = new HashSet<UserDeckCard>();
             ScryfallCardFaces = new HashSet<ScryfallCardFace>();
             ScryfallCardImageUris = new HashSet<ScryfallCardImageUri>();
             ScryfallCardLegalities = new HashSet<ScryfallCardLegality>();
@@ -79,7 +80,7 @@ namespace Persistence.Schema
         public string? Power { get; set; }
         public string? Toughness { get; set; }
 
-        public virtual UserDeckCard? UserDeckCard { get; set; }
+        public virtual ICollection<UserDeckCard> UserDeckCards { get; set; }
         public virtual ICollection<ScryfallCardFace> ScryfallCardFaces { get; set; }
         public virtual ICollection<ScryfallCardImageUri> ScryfallCardImageUris { get; set; }
         public virtual ICollection<ScryfallCardLegality> ScryfallCardLegalities { get; set; }

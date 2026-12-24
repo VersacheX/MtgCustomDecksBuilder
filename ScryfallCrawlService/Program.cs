@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using MtgDeckBuilderServices;
 using Persistence.Schema;
 using ScryfallCrawlService;
@@ -9,8 +10,11 @@ var builder = Host.CreateApplicationBuilder(args);
 // Register EF Core DbContext
 builder.Services.AddDbContext<MtgCustomDecksBuilderContext>(options =>
 {
+    var connectionString = builder.Configuration.GetConnectionString("MtgCustomDecksBuilder")
+        ?? throw new InvalidOperationException("Connection string 'MtgCustomDecksBuilder' not found.");
+
     options.UseSqlServer(
-        "Data Source=DESKTOP-3K6IPDC;Initial Catalog=MtgCustomDecksBuilder;Integrated Security=True;Trust Server Certificate=True",
+        connectionString,
         sqlOptions => sqlOptions.CommandTimeout(300) // 5 minutes
     );
 #if DEBUG

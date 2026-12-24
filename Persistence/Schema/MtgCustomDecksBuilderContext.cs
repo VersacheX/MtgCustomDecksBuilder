@@ -828,10 +828,9 @@ namespace Persistence.Schema
                     .OnDelete(DeleteBehavior.ClientSetNull)
                     .HasConstraintName("FK_UserDeckCard_DeckLocation");
 
-                entity.HasOne(d => d.UserDeckCardPkNavigation)
-                    .WithOne(p => p.UserDeckCard)
-                    .HasForeignKey<UserDeckCard>(d => d.UserDeckCardPk)
-                    .OnDelete(DeleteBehavior.ClientSetNull)
+                entity.HasOne(d => d.ScryfallCardFkNavigation)
+                    .WithMany(p => p.UserDeckCards)
+                    .HasForeignKey(d => d.ScryfallCardFk)
                     .HasConstraintName("FK_UserDeckCard_ScryfallCard");
 
                 entity.HasOne(d => d.UserDeckFkNavigation)

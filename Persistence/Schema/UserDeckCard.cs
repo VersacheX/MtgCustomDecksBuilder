@@ -14,7 +14,7 @@ namespace Persistence.Schema
         public int? ScryfallCardFk { get; set; }
 
         public virtual DeckLocation DeckLocationFkNavigation { get; set; } = null!;
-        public virtual ScryfallCard UserDeckCardPkNavigation { get; set; } = null!;
+        public virtual ScryfallCard? ScryfallCardFkNavigation { get; set; }
         public virtual UserDeck? UserDeckFkNavigation { get; set; }
     }
 }

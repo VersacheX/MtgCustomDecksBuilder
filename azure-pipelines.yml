@@ -188,7 +188,7 @@ steps:
   displayName: 'Extract .NET Server Artifact (Production)'
   inputs:
     archiveFilePatterns: '$(build.artifactStagingDirectory)/WebApp.Production.zip'
-    destinationFolder: '$(Build.ArtifactStagingDirectory)/docker-server-production'
+    destinationFolder: '$(Build.ArtifactStagingDirectory)/webdeploy-server-production'
     cleanDestinationFolder: true
 
 - task: CopyFiles@2
