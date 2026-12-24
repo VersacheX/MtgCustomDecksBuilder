@@ -235,9 +235,9 @@ namespace MtgCustomDecksBuilder.Server.Controllers
             var supertypes = (card.SuperTypes ?? "").ToLower().Split(',').Select(s => s.Trim()).ToList();
             var subtypes = (card.SubTypes ?? "").ToLower().Split(',').Select(s => s.Trim()).ToList();
 
-            //// Legendary Creature
-            //if (supertypes.Contains("legendary") && types.Contains("creature"))
-            //    return true;
+            // Legendary Creature
+            if (supertypes.Contains("legendary") && types.Contains("creature"))
+                return true;
 
             // Legendary with numeric Power and Toughness
             if (supertypes.Contains("legendary") &&
