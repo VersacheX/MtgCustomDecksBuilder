@@ -152,7 +152,7 @@ describe('DeckBuilderComponent', () => {
 
   it('should get count for card', () => {
     const card = { Name: 'Test' };
-    expect(component.getCountForCard(card)).toBe(1);
+    expect(component.getStackCount(card)).toBe(1);
   });
 
   it('should set card as commander', () => {
