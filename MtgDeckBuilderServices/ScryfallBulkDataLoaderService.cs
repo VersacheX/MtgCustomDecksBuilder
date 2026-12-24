@@ -1,6 +1,7 @@
 ﻿using BObj.Scryfall;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
 //using Newtonsoft.Json;
 //using Newtonsoft.Json.Linq;
 using Persistence.Schema;
@@ -17,12 +18,14 @@ namespace MtgDeckBuilderServices
         //private readonly IMemoryCache _cache;
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly MtgCustomDecksBuilderContext _masterContext;
+        private readonly IServiceScopeFactory _scopeFactory;
 
-        public ScryfallBulkDataLoaderService(/*IMemoryCache cache,*/ IHttpClientFactory httpClientFactory, MtgCustomDecksBuilderContext masterContext)
+        public ScryfallBulkDataLoaderService(/*IMemoryCache cache,*/ IHttpClientFactory httpClientFactory, MtgCustomDecksBuilderContext masterContext, IServiceScopeFactory scopeFactory)
         {
             //_cache = cache;
             _httpClientFactory = httpClientFactory;
             _masterContext = masterContext;
+            _scopeFactory = scopeFactory;
         }
 
         //internal class BulkState { public DateTime NextRun { get; set; } public int Index { get; set; } }
@@ -90,6 +93,7 @@ namespace MtgDeckBuilderServices
             // Streaming and batch processing using System.Text.Json
             using var fileStream = File.OpenRead(bulkDataFile);
             var batch = new List<ScryfallCardDto>(batchSize);
+            int lastCommittedIndex = startIndex;
 
             try
             {
@@ -133,22 +137,21 @@ namespace MtgDeckBuilderServices
                 if (batch.Count > 0)
                 {
                     ApplyChangesToBatch(batch);
-
-                    _masterContext.SaveChanges();
-                    _masterContext.ChangeTracker.Clear();
+                    await SaveBatchAsync();
+                    lastCommittedIndex = currentIndex;
                 }
 
                 currentIndex = 0;
             }
             catch (OperationCanceledException ex)
             {
-                await LogExceptionToDatabaseAsync(ex, currentIndex);
-                throw new BulkWorkerException("Bulk data loading failed", currentIndex, ex);
+                await LogExceptionToDatabaseAsync(ex, lastCommittedIndex);
+                throw new BulkWorkerException("Bulk data loading failed", lastCommittedIndex, ex);
             }
             catch (Exception ex)
             {
-                await LogExceptionToDatabaseAsync(ex, currentIndex);
-                throw new BulkWorkerException("Bulk data loading failed", currentIndex, ex);
+                await LogExceptionToDatabaseAsync(ex, lastCommittedIndex);
+                throw new BulkWorkerException("Bulk data loading failed", lastCommittedIndex, ex);
             }
 
             // Return the last processed index so the coordinator can persist it
@@ -407,6 +410,12 @@ namespace MtgDeckBuilderServices
             return BitConverter.ToString(hashBytes).Replace("-", "").ToLowerInvariant();
         }
 
+        private async Task SaveBatchAsync()
+        {
+            await _masterContext.SaveChangesAsync();
+            _masterContext.ChangeTracker.Clear();
+        }
+
         private async Task<Stream> GetDecompressedCardResponseStreamAsync(HttpContent content)
         {
             var stream = await content.ReadAsStreamAsync();
@@ -497,8 +506,10 @@ namespace MtgDeckBuilderServices
                 ErrorSource = AppDomain.CurrentDomain.FriendlyName
             };
 
-            _masterContext.BulkDataErrorLogs.Add(errorLog);
-            await _masterContext.SaveChangesAsync();
+            using var scope = _scopeFactory.CreateScope();
+            var logContext = scope.ServiceProvider.GetRequiredService<MtgCustomDecksBuilderContext>();
+            logContext.BulkDataErrorLogs.Add(errorLog);
+            await logContext.SaveChangesAsync();
         }
     }
 }

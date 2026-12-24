@@ -115,7 +115,8 @@ namespace MtgDeckBuilderServices
                         if (!dto.EdhrecSynergy.ContainsKey(nodeId))
                             dto.EdhrecSynergy[nodeId] = new List<string>();
 
-                        string? inclusionValue = null;
+                        string inclusionValue = "0.0%";
+                        string synergyValue = "0.0%";
                         string? liftValue = null;
 
                         foreach (var statNode in statNodes)
@@ -134,11 +135,11 @@ namespace MtgDeckBuilderServices
                                 liftValue = value;
                         }
 
-                        if (!string.IsNullOrWhiteSpace(inclusionValue))
-                            dto.EdhrecPercentInUserDeckLists[nodeId].Add(inclusionValue);
-
                         if (!string.IsNullOrWhiteSpace(liftValue) && TryParseFirstNumber(liftValue, out var liftNumber))
-                            dto.EdhrecSynergy[nodeId].Add((liftNumber / 100.0).ToString("P"));
+                            synergyValue = (liftNumber / 100.0).ToString("P");
+
+                        dto.EdhrecPercentInUserDeckLists[nodeId].Add(inclusionValue);
+                        dto.EdhrecSynergy[nodeId].Add(synergyValue);
                     }
                     else
                     {

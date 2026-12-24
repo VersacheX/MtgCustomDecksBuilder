@@ -5,6 +5,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Persistence.Schema;
 using MtgDeckBuilderServices;
 using BObj.Criteria;
+using System.Text.Json;
 //using static Bobj.EdhrecApi;
 
 namespace MtgCustomDecksBuilder.Server.Controllers
@@ -55,6 +56,7 @@ namespace MtgCustomDecksBuilder.Server.Controllers
 
                 foreach (MtgCardDto card in dto.MtgCardGroupLists[key])
                 {
+                    var responseCard = CloneCard(card);
                     int index = cardNames.FindIndex(x => x.Equals(card.Name, StringComparison.OrdinalIgnoreCase));
 
                     string value = index >= 0 && index < includeStats.Count
@@ -69,10 +71,10 @@ namespace MtgCustomDecksBuilder.Server.Controllers
                     if (!string.IsNullOrWhiteSpace(synergy))
                         double.TryParse(synergy.Replace("%", ""), out synergyPercent);
 
-                    card.EdhrecIncludeStats = (value + Environment.NewLine + synergy).Replace("\n", "<br/>");
-                    card.SynergyPercent = synergyPercent;
+                    responseCard.EdhrecIncludeStats = (value + Environment.NewLine + synergy).Replace("\n", "<br/>");
+                    responseCard.SynergyPercent = synergyPercent;
 
-                    res.Groups[groupName].Add(card);
+                    res.Groups[groupName].Add(responseCard);
                 }
 
                 res.Groups[groupName] = res.Groups[groupName]
@@ -81,6 +83,12 @@ namespace MtgCustomDecksBuilder.Server.Controllers
             }
 
             return Ok(res);
+        }
+
+        private static MtgCardDto CloneCard(MtgCardDto source)
+        {
+            var serialized = JsonSerializer.Serialize(source);
+            return JsonSerializer.Deserialize<MtgCardDto>(serialized) ?? new MtgCardDto();
         }
     }
 }
