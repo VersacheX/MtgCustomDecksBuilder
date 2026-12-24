@@ -17,6 +17,9 @@ public class MtgCardCacheService
     public void LoadCaches()
     {
         var scryfallSets = _dbContext.ScryfallMtgSets.ToList();
+        var scryfallSetsById = scryfallSets
+            .GroupBy(x => x.Id.ToString())
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
         _cache.Set("ScryfallSetsCache", scryfallSets);
 
         List<string> excludedLayouts = new List<string>
@@ -61,7 +64,7 @@ public class MtgCardCacheService
         var variantList = new Dictionary<string, List<ScryfallMtgSet>>();
         foreach (var card in allCards)
         {
-            var set = scryfallSets.FirstOrDefault(x => x.Id.ToString() == card.SetId);
+            scryfallSetsById.TryGetValue(card.SetId ?? string.Empty, out var set);
             if (set != null && card.OracleId != null)
             {
                 if (!variantList.TryGetValue(card.OracleId, out var variants))
@@ -76,7 +79,7 @@ public class MtgCardCacheService
         //_cache.Set("ScryfallCardVariantCache", variantList);
 
         var mtgCardDtos = allCards
-            .Select(card => MtgCardDto.FromScryfallEntity(card, variantList, scryfallSets))
+            .Select(card => MtgCardDto.FromScryfallEntity(card, variantList, scryfallSetsById))
             .ToList();
 
         _cache.Set("MtgCardDtosCache", mtgCardDtos);

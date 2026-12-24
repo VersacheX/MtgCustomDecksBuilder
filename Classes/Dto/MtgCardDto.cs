@@ -146,11 +146,13 @@ namespace BObj.Dto
         //}
 
         public static MtgCardDto FromScryfallEntity(ScryfallCard card, Dictionary<string, List<ScryfallMtgSet>> cardVariants,
-            List<ScryfallMtgSet> sets)
+            IReadOnlyDictionary<string, ScryfallMtgSet> setsById)
         {
             List<ScryfallMtgSet> existSets = !string.IsNullOrWhiteSpace(card.OracleId) && cardVariants.TryGetValue(card.OracleId, out var variants)
                 ? variants
                 : new List<ScryfallMtgSet>();
+
+            setsById.TryGetValue(card.SetId ?? string.Empty, out var cardSet);
 
             return new MtgCardDto
             {
@@ -160,7 +162,7 @@ namespace BObj.Dto
                 ImageUrl = card.ScryfallCardImageUris?.FirstOrDefault()?.Normal,
                 Flavor = card.Frame,
                 Artist = card.Artist,
-                SetSymbolUri = sets.FirstOrDefault(x=> x.Id.ToString() == card.SetId)?.IconSvgUri,
+                SetSymbolUri = cardSet?.IconSvgUri,
                 Border = card.BorderColor,
                 Cmc = card.Cmc != null ? Convert.ToDecimal(card.Cmc) : null, 
                 ColorIdentity = card.ColorIdentity,

@@ -212,13 +212,16 @@ namespace MtgCustomDecksBuilder.Server.Controllers
         public async Task<IActionResult> Import(DeckImportData data)
         {
             List<MtgCardDto> deckList = new List<MtgCardDto>();
+            List<string> unresolvedRows = new List<string>();
             if (!string.IsNullOrWhiteSpace(data.DeckList))
             {
                 string[] rows = data.DeckList.Split('\n');
                 bool ignoreRemainingRows = false;
+                int rowNumber = 0;
 
                 foreach (string row in rows)
                 {
+                    rowNumber++;
                     if (ignoreRemainingRows || string.IsNullOrWhiteSpace(row))
                         continue;
 
@@ -233,7 +236,10 @@ namespace MtgCustomDecksBuilder.Server.Controllers
                     {
                         var match = Regex.Match(trimmedRow, @"^(\d+)\s+(.+?)\s*\(([^\)]+)\)\s+([^\s]+)");
                         if (!match.Success)
+                        {
+                            unresolvedRows.Add($"Row {rowNumber}: Could not parse '{trimmedRow}'.");
                             continue;
+                        }
 
                         int cardCount = int.Parse(match.Groups[1].Value);
                         string cardName = match.Groups[2].Value.Trim();
@@ -255,16 +261,30 @@ namespace MtgCustomDecksBuilder.Server.Controllers
                         card ??= cachedMtgCards
                             .FirstOrDefault(x => x.Lang.ToLower() == lang && x.Name == alternateCardName);
 
-                        if (card == null) continue;
+                        if (card == null)
+                        {
+                            unresolvedRows.Add($"Row {rowNumber}: Could not resolve '{cardName}' ({cardSet}) {cardNumber}.");
+                            continue;
+                        }
 
                         for (int i = 0; i < cardCount; i++)
                             deckList.Add(card);
                     }
-                    catch (Exception e)
+                    catch (Exception ex)
                     {
+                        unresolvedRows.Add($"Row {rowNumber}: {ex.Message}");
                         continue;
                     }
                 }
+            }
+
+            if (unresolvedRows.Count > 0 && data.AllowPartialImport != true)
+            {
+                return BadRequest(new
+                {
+                    Message = "Some rows could not be resolved. No deck changes were saved.",
+                    UnresolvedRows = unresolvedRows
+                });
             }
 
             if (deckList.Count == 0)
@@ -305,7 +325,9 @@ namespace MtgCustomDecksBuilder.Server.Controllers
         {
             try
             {
-                if (criteria.DeckList == null || criteria.DeckList.Length < 1)
+                criteria.DeckList ??= Array.Empty<MtgCardDto>();
+
+                if (criteria.DeckList.Length < 1 && !CanSaveDeckWithoutCards(criteria))
                     return BadRequest("A deck has to have cards in it");
 
                 criteria.DeckList = RemoveCommanderAndCompanion(criteria.DeckList, criteria.Commander1, criteria.Commander2, criteria.Companion);
@@ -338,6 +360,27 @@ namespace MtgCustomDecksBuilder.Server.Controllers
                 }
             }
             return deckList;
+        }
+
+        private static bool CanSaveDeckWithoutCards(SaveDeckCriteria criteria)
+        {
+            if (criteria.Commander1 != null || criteria.Commander2 != null || criteria.Companion != null)
+                return true;
+
+            string? formatName = criteria.Homebrew?.GameFormatName;
+            if (string.IsNullOrWhiteSpace(formatName))
+                return false;
+
+            return !RequiresCommander(formatName);
+        }
+
+        private static bool RequiresCommander(string formatName)
+        {
+            return formatName.Equals("commander", StringComparison.OrdinalIgnoreCase)
+                || formatName.Equals("brawl", StringComparison.OrdinalIgnoreCase)
+                || formatName.Equals("historic brawl", StringComparison.OrdinalIgnoreCase)
+                || formatName.Equals("oathbreaker", StringComparison.OrdinalIgnoreCase)
+                || formatName.Equals("pauper commander", StringComparison.OrdinalIgnoreCase);
         }
 
         private async Task<int> CreateNewDeck(SaveDeckCriteria criteria)
@@ -583,6 +626,7 @@ namespace MtgCustomDecksBuilder.Server.Controllers
     public class DeckImportData
     {
         public string? DeckList { get; set; }
+        public bool? AllowPartialImport { get; set; }
         public int? DeckId { get; set; }          // Populated if importing into an existing deck
         public string? DeckName { get; set; }     // Required for new deck creation
         public MtgCardDto? Commander1 { get; set; }
