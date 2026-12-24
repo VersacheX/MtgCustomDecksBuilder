@@ -146,8 +146,7 @@ describe('DeckBuilderComponent', () => {
 
   it('should create original string', () => {
     const card = { Name: 'Test', Set: 'SET', Number: '001' };
-    spyOn(component, 'getCountForCard').and.returnValue(2);
-    const result = component.createOriginalString(card);
+    const result = component.createOriginalString(card, 2);
     expect(result).toBe('2 Test (SET) 001');
   });
 
