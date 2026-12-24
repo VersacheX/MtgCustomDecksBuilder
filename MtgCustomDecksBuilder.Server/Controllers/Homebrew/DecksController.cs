@@ -74,26 +74,8 @@ namespace MtgCustomDecksBuilder.Server.Controllers
             {
                 throw new Exception("Cards not in cache!");
             }
-            bool hasBackfillUpdates = false;
-            List<MtgCardDto> deckList = deck.UserDeckCards
-                .Select(userDeckCard =>
-                {
-                    var resolvedCard = cachedMtgCards.FirstOrDefault(card => card.ScryfallCardFk == userDeckCard.ScryfallCardFk);
-                    if (resolvedCard == null && userDeckCard.MtgCardFk.HasValue)
-                    {
-                        resolvedCard = cachedMtgCards.FirstOrDefault(card => card.Id == userDeckCard.MtgCardFk.Value);
-                        if (resolvedCard?.ScryfallCardFk != null)
-                        {
-                            userDeckCard.ScryfallCardFk = resolvedCard.ScryfallCardFk;
-                            hasBackfillUpdates = true;
-                        }
-                    }
-
-                    return resolvedCard;
-                })
-                .Where(card => card != null)
-                .Select(card => card!)
-                .ToList();
+            var (resolvedDeckEntries, hasBackfillUpdates) = await ResolveDeckEntriesAsync(deck.UserDeckCards.ToList(), cachedMtgCards);
+            List<MtgCardDto> deckList = resolvedDeckEntries.Select(x => x.Card).ToList();
 
             if (hasBackfillUpdates)
             {
@@ -173,37 +155,14 @@ namespace MtgCustomDecksBuilder.Server.Controllers
                 return BadRequest("Cache not found");
             }
 
-            bool hasLegacyBackfillUpdates = false;
-            List<(UserDeckCard DeckEntry, MtgCardDto Card)> resolvedDeckEntries = deck.UserDeckCards
-                .Select(userDeckCard =>
-                {
-                    var resolvedCard = cachedDtoCards.FirstOrDefault(card => card.ScryfallCardFk == userDeckCard.ScryfallCardFk);
-                    if (resolvedCard == null && userDeckCard.MtgCardFk.HasValue)
-                    {
-                        resolvedCard = cachedDtoCards.FirstOrDefault(card => card.Id == userDeckCard.MtgCardFk.Value);
-                        if (resolvedCard?.ScryfallCardFk != null)
-                        {
-                            userDeckCard.ScryfallCardFk = resolvedCard.ScryfallCardFk;
-                            hasLegacyBackfillUpdates = true;
-                        }
-                    }
-
-                    return (DeckEntry: userDeckCard, Card: resolvedCard);
-                })
-                .Where(x => x.Card != null)
-                .Select(x => (x.DeckEntry, x.Card!))
-                .ToList();
+            var (resolvedDeckEntries, hasLegacyBackfillUpdates) = await ResolveDeckEntriesAsync(deck.UserDeckCards.ToList(), cachedDtoCards);
 
             if (hasLegacyBackfillUpdates)
             {
                 await _masterContext.SaveChangesAsync();
             }
 
-            List<MtgCardDto> deckList = resolvedDeckEntries
-                .Select(x => x.Card)
-                .Where(card => card != null)
-                .Select(card => card!)
-                .ToList();
+            List<MtgCardDto> deckList = resolvedDeckEntries.Select(x => x.Card).ToList();
                 
             List<int?> commanderIds = new List<int?>();
             commanderIds = resolvedDeckEntries.Where(x => x.DeckEntry.IsCommander == true).Select(x=>x.Card.ScryfallCardFk).ToList();
@@ -497,6 +456,111 @@ namespace MtgCustomDecksBuilder.Server.Controllers
                 return list.ToArray();
             }
             return deckList;
+        }
+
+        private async Task<(List<(UserDeckCard DeckEntry, MtgCardDto Card)> ResolvedEntries, bool HasBackfillUpdates)> ResolveDeckEntriesAsync(List<UserDeckCard> deckEntries, List<MtgCardDto> cachedCards)
+        {
+            var cardsByScryfallFk = cachedCards
+                .Where(x => x.ScryfallCardFk.HasValue)
+                .GroupBy(x => x.ScryfallCardFk!.Value)
+                .ToDictionary(g => g.Key, g => g.First());
+
+            var legacyIds = deckEntries
+                .Where(x => !x.ScryfallCardFk.HasValue && x.MtgCardFk.HasValue)
+                .Select(x => x.MtgCardFk!.Value)
+                .Distinct()
+                .ToList();
+
+            var legacyCardsById = legacyIds.Count == 0
+                ? new Dictionary<int, MtgCard>()
+                : await _masterContext.MtgCards
+                    .AsNoTracking()
+                    .Where(x => legacyIds.Contains(x.MtgCardPk))
+                    .ToDictionaryAsync(x => x.MtgCardPk);
+
+            var resolvedEntries = new List<(UserDeckCard DeckEntry, MtgCardDto Card)>();
+            bool hasBackfillUpdates = false;
+
+            foreach (var deckEntry in deckEntries)
+            {
+                MtgCardDto? resolvedCard = null;
+
+                if (deckEntry.ScryfallCardFk.HasValue)
+                {
+                    cardsByScryfallFk.TryGetValue(deckEntry.ScryfallCardFk.Value, out resolvedCard);
+                }
+
+                if (resolvedCard == null && deckEntry.MtgCardFk.HasValue && legacyCardsById.TryGetValue(deckEntry.MtgCardFk.Value, out var legacyCard))
+                {
+                    resolvedCard = ResolveLegacyCard(legacyCard, cachedCards);
+                    if (resolvedCard?.ScryfallCardFk != null)
+                    {
+                        deckEntry.ScryfallCardFk = resolvedCard.ScryfallCardFk;
+                        hasBackfillUpdates = true;
+                    }
+                }
+
+                if (resolvedCard != null)
+                {
+                    resolvedEntries.Add((deckEntry, resolvedCard));
+                }
+            }
+
+            return (resolvedEntries, hasBackfillUpdates);
+        }
+
+        private static MtgCardDto? ResolveLegacyCard(MtgCard legacyCard, List<MtgCardDto> cachedCards)
+        {
+            var legacyName = legacyCard.Name?.Trim();
+            var legacySet = legacyCard.Set?.Trim();
+            var legacyNumber = legacyCard.Number?.Trim();
+            var legacyId = legacyCard.Id?.Trim();
+            var legacyMultiverseId = legacyCard.MultiverseId?.Trim();
+
+            MtgCardDto? resolvedCard = null;
+
+            if (!string.IsNullOrWhiteSpace(legacyId))
+            {
+                resolvedCard = PickPreferredPrinting(cachedCards.Where(x => string.Equals(x.MtgCardId, legacyId, StringComparison.OrdinalIgnoreCase)));
+            }
+
+            if (resolvedCard == null && !string.IsNullOrWhiteSpace(legacyMultiverseId))
+            {
+                resolvedCard = PickPreferredPrinting(cachedCards.Where(x => string.Equals(x.MultiverseId, legacyMultiverseId, StringComparison.OrdinalIgnoreCase)));
+            }
+
+            if (resolvedCard == null && !string.IsNullOrWhiteSpace(legacyName) && !string.IsNullOrWhiteSpace(legacySet) && !string.IsNullOrWhiteSpace(legacyNumber))
+            {
+                resolvedCard = PickPreferredPrinting(cachedCards.Where(x =>
+                    string.Equals(x.Name, legacyName, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(x.Set, legacySet, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(x.Number, legacyNumber, StringComparison.OrdinalIgnoreCase)));
+            }
+
+            if (resolvedCard == null && !string.IsNullOrWhiteSpace(legacyName) && !string.IsNullOrWhiteSpace(legacySet))
+            {
+                resolvedCard = PickPreferredPrinting(cachedCards.Where(x =>
+                    string.Equals(x.Name, legacyName, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(x.Set, legacySet, StringComparison.OrdinalIgnoreCase)));
+            }
+
+            if (resolvedCard == null && !string.IsNullOrWhiteSpace(legacyName))
+            {
+                resolvedCard = PickPreferredPrinting(cachedCards.Where(x => string.Equals(x.Name, legacyName, StringComparison.OrdinalIgnoreCase)));
+            }
+
+            return resolvedCard;
+        }
+
+        private static MtgCardDto? PickPreferredPrinting(IEnumerable<MtgCardDto> candidates)
+        {
+            var candidateList = candidates.ToList();
+            if (candidateList.Count == 0)
+                return null;
+
+            return candidateList.FirstOrDefault(x => string.Equals(x.Lang, "en", StringComparison.OrdinalIgnoreCase))
+                ?? candidateList.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.ImageUrl))
+                ?? candidateList.First();
         }
     }
 
