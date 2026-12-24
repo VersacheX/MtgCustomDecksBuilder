@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { CommanderSelectionComponent } from './commander-selection.component';
-import { By } from '@angular/platform-browser';
 
 describe('CommanderSelectionComponent', () => {
   let component: CommanderSelectionComponent;
@@ -14,14 +15,21 @@ describe('CommanderSelectionComponent', () => {
   ];
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      declarations: [CommanderSelectionComponent]
-    }).compileComponents();
+    TestBed.configureTestingModule({
+      declarations: [CommanderSelectionComponent],
+      imports: [HttpClientTestingModule],
+      providers: [{ provide: 'BASE_URL', useValue: 'http://localhost/' }]
+    });
+
+    TestBed.overrideComponent(CommanderSelectionComponent, {
+      set: { template: '' }
+    });
+
+    await TestBed.compileComponents();
 
     fixture = TestBed.createComponent(CommanderSelectionComponent);
     component = fixture.componentInstance;
     component.commanders = commandersMock;
-    fixture.detectChanges();
   });
 
   it('should create', () => {

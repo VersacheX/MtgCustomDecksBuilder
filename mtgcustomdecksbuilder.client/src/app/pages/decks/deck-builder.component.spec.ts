@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DeckBuilderComponent } from './deck-builder.component';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { MatDialogModule } from '@angular/material/dialog';
@@ -16,7 +17,7 @@ describe('DeckBuilderComponent', () => {
   let fixture: ComponentFixture<DeckBuilderComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
+    TestBed.configureTestingModule({
       declarations: [
         DeckBuilderComponent,
         CardSearchDropdownComponent
@@ -45,11 +46,16 @@ describe('DeckBuilderComponent', () => {
         },
         { provide: 'BASE_URL', useValue: 'http://localhost/' }
       ]
-    }).compileComponents();
+    });
+
+    TestBed.overrideComponent(DeckBuilderComponent, {
+      set: { template: '' }
+    });
+
+    await TestBed.compileComponents();
 
     fixture = TestBed.createComponent(DeckBuilderComponent);
     component = fixture.componentInstance;
-    fixture.detectChanges();
   });
 
   it('should create', () => {

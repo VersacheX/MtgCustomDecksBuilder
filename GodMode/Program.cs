@@ -42,11 +42,24 @@ namespace God
             var memoryCache = scope.ServiceProvider.GetRequiredService<IMemoryCache>();
             #endregion
 
+            int startIndex = 0;
+            bool downloadFresh = false;
+            if (args.Length > 0)
+            {
+                int.TryParse(args[0], out startIndex);
+            }
+            if (args.Length > 1)
+            {
+                bool.TryParse(args[1], out downloadFresh);
+            }
+
+            using var cts = new CancellationTokenSource();
+
             // Instantiate the loader and run it
             try
             {
-                var loader = new BulkDataLoaderService(httpClientFactory, dbContext);
-                await loader.LoadBulkDataAsync();
+                var loader = scope.ServiceProvider.GetRequiredService<ScryfallBulkDataLoaderService>();
+                await loader.LoadBulkDataAsync(startIndex, downloadFresh, cts.Token);
             }
             catch (Exception ex)
             {
