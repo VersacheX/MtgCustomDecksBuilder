@@ -144,28 +144,31 @@ namespace MtgDeckBuilderServices
                     {
                         // Backward compatibility with older EDHREC markup.
                         var usageNodes = cardRecNode.SelectNodes(".//div[contains(@class,'CardLabel_container__3M9Zu')]");
-                        if (usageNodes == null)
-                            continue;
+                        string inclusionValue = "0.0%";
+                        string synergyValue = "0.0%";
+                        if (usageNodes != null)
+                        {
+                            foreach (var usageNode in usageNodes)
+                            {
+                                var fractionNode = usageNode.SelectSingleNode(".//span[contains(@class,'CardLabel_fraction__M5RVv')]");
+                                if (fractionNode != null)
+                                {
+                                    var usagePercent = NormalizeWhitespace(fractionNode.InnerText);
+                                    if (!string.IsNullOrWhiteSpace(usagePercent))
+                                        inclusionValue = usagePercent;
+                                }
 
+                                var synergyNode = usageNode.SelectSingleNode(".//span[contains(@class,'CardLabel_statSmall__m7lzE')]");
+                                if (synergyNode != null && TryParseFirstNumber(synergyNode.InnerText, out var synergyPercent))
+                                    synergyValue = (synergyPercent / 100.0).ToString("P");
+                            }
+                        }
                         if (!dto.EdhrecPercentInUserDeckLists.ContainsKey(nodeId))
                             dto.EdhrecPercentInUserDeckLists[nodeId] = new List<string>();
                         if (!dto.EdhrecSynergy.ContainsKey(nodeId))
                             dto.EdhrecSynergy[nodeId] = new List<string>();
-
-                        foreach (var usageNode in usageNodes)
-                        {
-                            var fractionNode = usageNode.SelectSingleNode(".//span[contains(@class,'CardLabel_fraction__M5RVv')]");
-                            if (fractionNode != null)
-                            {
-                                var usagePercent = NormalizeWhitespace(fractionNode.InnerText);
-                                if (!string.IsNullOrWhiteSpace(usagePercent))
-                                    dto.EdhrecPercentInUserDeckLists[nodeId].Add(usagePercent);
-                            }
-
-                            var synergyNode = usageNode.SelectSingleNode(".//span[contains(@class,'CardLabel_statSmall__m7lzE')]");
-                            if (synergyNode != null && TryParseFirstNumber(synergyNode.InnerText, out var synergyPercent))
-                                dto.EdhrecSynergy[nodeId].Add((synergyPercent / 100.0).ToString("P"));
-                        }
+                        dto.EdhrecPercentInUserDeckLists[nodeId].Add(inclusionValue);
+                        dto.EdhrecSynergy[nodeId].Add(synergyValue);
                     }
                 }
             }
