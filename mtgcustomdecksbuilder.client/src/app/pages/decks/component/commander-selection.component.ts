@@ -39,6 +39,12 @@ export class CommanderSelectionComponent implements OnInit, OnChanges {
           if (foundCommander) {
             this.selectedCommander = foundCommander;
             this.onCommanderChange(foundCommander);
+          } else {
+            this.selectedCommander = null;
+            this.selectedPartner = null;
+            this.possiblePartners = [];
+            this.commanderSelected.emit(null);
+            this.partnerSelected.emit(null);
           }
         } else if (this.selectedPartner) {
           const foundPartner = this.commanders.find(c => c.Name === this.selectedPartner.Name);
