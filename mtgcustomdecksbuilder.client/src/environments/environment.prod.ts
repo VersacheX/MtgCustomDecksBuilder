@@ -1,7 +1,7 @@
 export const environment = {
   production: true,
-  apiUrl: 'http://mtg-server-prod/',
-  jwtIssuer: 'http://mtg-server-prod',
+  apiUrl: 'https://mtg-server-prod/',
+  jwtIssuer: 'https://mtg-server-prod',
   featureFlags: {
     enableExperimentalFeatureX: false
   }
