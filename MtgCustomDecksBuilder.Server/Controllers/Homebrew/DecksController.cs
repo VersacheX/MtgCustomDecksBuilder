@@ -19,12 +19,14 @@ namespace MtgCustomDecksBuilder.Server.Controllers
     {
         private readonly MtgCustomDecksBuilderContext _masterContext;
         private readonly IMemoryCache _cache;
+        private readonly IHttpClientFactory _httpClientFactory;
         //private readonly ImageProcessor _imageProcessor;
 
-        public DecksController(MtgCustomDecksBuilderContext masterContext, IMemoryCache cache/*, ImageProcessor imageProcessor*/)
+        public DecksController(MtgCustomDecksBuilderContext masterContext, IMemoryCache cache, IHttpClientFactory httpClientFactory/*, ImageProcessor imageProcessor*/)
         {
             _masterContext = masterContext;
             _cache = cache;
+            _httpClientFactory = httpClientFactory;
             //_imageProcessor = imageProcessor;
         }
 
@@ -72,16 +74,31 @@ namespace MtgCustomDecksBuilder.Server.Controllers
             {
                 throw new Exception("Cards not in cache!");
             }
-            string lang = "en";
-
+            bool hasBackfillUpdates = false;
             List<MtgCardDto> deckList = deck.UserDeckCards
-                    .Join(
-                        cachedMtgCards,
-                        userDeckCard => userDeckCard.ScryfallCardFk,
-                        cachedCard => cachedCard.ScryfallCardFk,
-                        (userDeckCard, cachedCard) => cachedCard
-                    )
-                    .ToList();
+                .Select(userDeckCard =>
+                {
+                    var resolvedCard = cachedMtgCards.FirstOrDefault(card => card.ScryfallCardFk == userDeckCard.ScryfallCardFk);
+                    if (resolvedCard == null && userDeckCard.MtgCardFk.HasValue)
+                    {
+                        resolvedCard = cachedMtgCards.FirstOrDefault(card => card.Id == userDeckCard.MtgCardFk.Value);
+                        if (resolvedCard?.ScryfallCardFk != null)
+                        {
+                            userDeckCard.ScryfallCardFk = resolvedCard.ScryfallCardFk;
+                            hasBackfillUpdates = true;
+                        }
+                    }
+
+                    return resolvedCard;
+                })
+                .Where(card => card != null)
+                .Select(card => card!)
+                .ToList();
+
+            if (hasBackfillUpdates)
+            {
+                await _masterContext.SaveChangesAsync();
+            }
 
 
             var mtgCards = deckList.Select(dto => new MtgCard
@@ -92,41 +109,41 @@ namespace MtgCustomDecksBuilder.Server.Controllers
                 MultiverseId = dto.MultiverseId
             }).ToList();
 
-            //await _imageProcessor.ProcessImagesAsync(mtgCards);
-
             // Create a zip file
             string zipPath = Path.Combine(Path.GetTempPath(), $"deck_{id}.zip");
             if (System.IO.File.Exists(zipPath))
                 System.IO.File.Delete(zipPath);
-            using (var zip = ZipFile.Open(zipPath, ZipArchiveMode.Update))
+            using (var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create))
+            using (var httpClient = _httpClientFactory.CreateClient())
             {
+                var existingEntryNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var card in mtgCards)
                 {
                     if (!string.IsNullOrEmpty(card.ImageUrl))
                     {
-                        string multiverseId = null;// _imageProcessor.ExtractMultiverseId(card.ImageUrl);
-                        string baseFileName = $"mv_{multiverseId}.png";
-                        string imagePath = $@"C:\temp\downloadedImage\{baseFileName}";
+                        string printingIdentifier = !string.IsNullOrWhiteSpace(card.MultiverseId)
+                            ? card.MultiverseId
+                            : card.Id?.ToString() ?? Regex.Replace(card.Name ?? "card", "[^a-zA-Z0-9_-]", "_");
 
-                        if (System.IO.File.Exists(imagePath))
+                        string baseFileName = $"card_{printingIdentifier}.png";
+                        string entryName = baseFileName;
+                        int index = 1;
+                        while (!existingEntryNames.Add(entryName))
                         {
-                            string entryName = baseFileName;
-                            int index = 0;
+                            entryName = $"card_{printingIdentifier}_{index}.png";
+                            index++;
+                        }
 
-                            try
-                            {
-                                // Check if the entry already exists in the zip
-                                while (zip.GetEntry(entryName) != null)
-                                {
-                                    entryName = $"mv_{multiverseId}({index}).png";
-                                    index++;
-                                }
-
-                                zip.CreateEntryFromFile(imagePath, entryName);
-                            }
-                            catch (Exception ex)
-                            {
-                            }
+                        try
+                        {
+                            byte[] imageBytes = await httpClient.GetByteArrayAsync(card.ImageUrl);
+                            var entry = zip.CreateEntry(entryName, CompressionLevel.Fastest);
+                            using var entryStream = entry.Open();
+                            await entryStream.WriteAsync(imageBytes, 0, imageBytes.Length);
+                        }
+                        catch
+                        {
+                            // skip images that fail to download and continue with the rest
                         }
                     }
                 }
@@ -156,16 +173,42 @@ namespace MtgCustomDecksBuilder.Server.Controllers
                 return BadRequest("Cache not found");
             }
 
-            List<MtgCardDto> deckList = deck.UserDeckCards
-                .Select(userDeckCard => cachedDtoCards.FirstOrDefault(card => card.ScryfallCardFk == userDeckCard.ScryfallCardFk))
+            bool hasLegacyBackfillUpdates = false;
+            List<(UserDeckCard DeckEntry, MtgCardDto Card)> resolvedDeckEntries = deck.UserDeckCards
+                .Select(userDeckCard =>
+                {
+                    var resolvedCard = cachedDtoCards.FirstOrDefault(card => card.ScryfallCardFk == userDeckCard.ScryfallCardFk);
+                    if (resolvedCard == null && userDeckCard.MtgCardFk.HasValue)
+                    {
+                        resolvedCard = cachedDtoCards.FirstOrDefault(card => card.Id == userDeckCard.MtgCardFk.Value);
+                        if (resolvedCard?.ScryfallCardFk != null)
+                        {
+                            userDeckCard.ScryfallCardFk = resolvedCard.ScryfallCardFk;
+                            hasLegacyBackfillUpdates = true;
+                        }
+                    }
+
+                    return (DeckEntry: userDeckCard, Card: resolvedCard);
+                })
+                .Where(x => x.Card != null)
+                .Select(x => (x.DeckEntry, x.Card!))
+                .ToList();
+
+            if (hasLegacyBackfillUpdates)
+            {
+                await _masterContext.SaveChangesAsync();
+            }
+
+            List<MtgCardDto> deckList = resolvedDeckEntries
+                .Select(x => x.Card)
                 .Where(card => card != null)
                 .Select(card => card!)
                 .ToList();
                 
             List<int?> commanderIds = new List<int?>();
-            commanderIds = deck.UserDeckCards.Where(x => x.IsCommander == true).Select(x=>x.ScryfallCardFk).ToList();
+            commanderIds = resolvedDeckEntries.Where(x => x.DeckEntry.IsCommander == true).Select(x=>x.Card.ScryfallCardFk).ToList();
 
-            int? companionId = deck.UserDeckCards.FirstOrDefault(x => x.IsCompanion == true)?.ScryfallCardFk;
+            int? companionId = resolvedDeckEntries.FirstOrDefault(x => x.DeckEntry.IsCompanion == true).Card?.ScryfallCardFk;
 
             MtgCardDto?[] commanders = new MtgCardDto?[2] { null, null };
             MtgCardDto? companion = null;
