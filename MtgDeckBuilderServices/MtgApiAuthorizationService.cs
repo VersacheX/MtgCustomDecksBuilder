@@ -81,11 +81,10 @@ namespace MtgDeckBuilderServices
             return userCredential;
         }
 
-        public Task LogoutAsync(HttpContext context)
+public async Task LogoutAsync(HttpContext context)
         {
+            await _jwt.DeactivateCurrentAsync();
             context.Response.Cookies.Delete("mtgdb_auth_cookie");
-            // Optionally deactivate token here
-            return Task.CompletedTask;
         }
 
         public string CreateToken(HttpContext context, UserCredential user)
