@@ -111,12 +111,15 @@ public class ScryfallCoordinatorWorker : BackgroundService
         }
     }
 
+    // In ScryfallCoordinatorWorker — add a static shared instance
+    private static readonly JsonSerializerOptions _jsonOptions = new() { WriteIndented = true };
+
     private async Task SaveStateAsync(StateModel state)
     {
         try
         {
             using var stream = File.Create(StateFile);
-            await JsonSerializer.SerializeAsync(stream, state, new JsonSerializerOptions { WriteIndented = true });
+            await JsonSerializer.SerializeAsync(stream, state, _jsonOptions);
         }
         catch (Exception ex)
         {

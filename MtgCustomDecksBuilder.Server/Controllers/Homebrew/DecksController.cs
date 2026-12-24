@@ -8,6 +8,7 @@ using Microsoft.Extensions.Caching.Memory;
 using MtgCustomDecksBuilder.Server.Tools;
 using Persistence.Schema;
 using System.IO.Compression;
+using System.Text.RegularExpressions;
 
 namespace MtgCustomDecksBuilder.Server.Controllers
 {
@@ -157,7 +158,11 @@ namespace MtgCustomDecksBuilder.Server.Controllers
                 return BadRequest("Cache not found");
             }
 
-            List<MtgCardDto>? deckList = cachedDtoCards.Where(card => deck.UserDeckCards.Any(dc => card.ScryfallCardFk == dc.ScryfallCardFk)).ToList();              
+            List<MtgCardDto> deckList = deck.UserDeckCards
+                .Select(userDeckCard => cachedDtoCards.FirstOrDefault(card => card.ScryfallCardFk == userDeckCard.ScryfallCardFk))
+                .Where(card => card != null)
+                .Select(card => card!)
+                .ToList();
                 
             List<int?> commanderIds = new List<int?>();
             commanderIds = deck.UserDeckCards.Where(x => x.IsCommander == true).Select(x=>x.ScryfallCardFk).ToList();
@@ -210,53 +215,83 @@ namespace MtgCustomDecksBuilder.Server.Controllers
             if (!string.IsNullOrWhiteSpace(data.DeckList))
             {
                 string[] rows = data.DeckList.Split('\n');
+                bool ignoreRemainingRows = false;
 
-                foreach(string row in rows) {
-                    string countString = row.Substring(0, row.IndexOf(" "));
-                    string rowString = row.Substring(row.IndexOf(" ") + 1);
+                foreach (string row in rows)
+                {
+                    if (ignoreRemainingRows || string.IsNullOrWhiteSpace(row))
+                        continue;
 
-                    string cardName = rowString.Substring(0, rowString.IndexOf("(") - 1);
-                    rowString = rowString.Substring(rowString.IndexOf("(") + 1);
-
-                    string cardSet = rowString.Substring(0, rowString.IndexOf(")"));
-
-                    rowString = rowString.Substring(rowString.IndexOf(")") +2);
-                    if (rowString.IndexOf(" ") > 0)
-                        rowString = rowString.Substring(0, rowString.IndexOf(" "));
-                    string cardNumber = rowString;
+                    string trimmedRow = row.Trim();
+                    if (trimmedRow.StartsWith("SIDEBOARD:", StringComparison.OrdinalIgnoreCase))
+                    {
+                        ignoreRemainingRows = true;
+                        continue;
+                    }
 
                     try
                     {
-                        if (!_cache.TryGetValue("MtgCardDtosCache", out List<MtgCardDto> cachedMtgCards))
-                        {
-                            throw new Exception("Cards not in cache!");
-                        }
-
-                        string lang = "en";
-                        var card =
-                            cachedMtgCards
-                                .FirstOrDefault(x => x.Lang.ToLower() == lang && x.Name == cardName && x.Set == cardSet && x.Number == cardNumber);
-
-                        if (card == null)
-                        {
-                            card = cachedMtgCards
-                                .FirstOrDefault(x => x.Lang.ToLower() == lang && x.Name == cardName);
-                        }
-
-                        if (card == null)
+                        var match = Regex.Match(trimmedRow, @"^(\d+)\s+(.+?)\s*\(([^\)]+)\)\s+([^\s]+)");
+                        if (!match.Success)
                             continue;
 
-                        int cardCount = int.Parse(countString);
+                        int cardCount = int.Parse(match.Groups[1].Value);
+                        string cardName = match.Groups[2].Value.Trim();
+                        string alternateCardName = cardName.Replace(" / ", " // ").Trim();
+                        string cardSet = match.Groups[3].Value.Trim();
+                        string cardNumber = Regex.Replace(match.Groups[4].Value.Trim(), @"[^a-zA-Z0-9\-]", "");
+
+                        if (!_cache.TryGetValue("MtgCardDtosCache", out List<MtgCardDto> cachedMtgCards))
+                            throw new Exception("Cards not in cache!");
+
+                        string lang = "en";
+                        var card = cachedMtgCards
+                            .FirstOrDefault(x => x.Lang.ToLower() == lang && x.Name == cardName && x.Set == cardSet && x.Number == cardNumber)
+                            ?? cachedMtgCards
+                            .FirstOrDefault(x => x.Lang.ToLower() == lang && x.Name == alternateCardName && x.Set == cardSet && x.Number == cardNumber)
+                            ?? cachedMtgCards
+                            .FirstOrDefault(x => x.Lang.ToLower() == lang && x.Name == cardName);
+
+                        card ??= cachedMtgCards
+                            .FirstOrDefault(x => x.Lang.ToLower() == lang && x.Name == alternateCardName);
+
+                        if (card == null) continue;
+
                         for (int i = 0; i < cardCount; i++)
                             deckList.Add(card);
                     }
                     catch (Exception e)
                     {
-                        return BadRequest(e.Message);
+                        continue;
                     }
                 }
             }
-            return Ok(deckList);
+
+            if (deckList.Count == 0)
+                return BadRequest("No cards could be resolved from the provided deck list.");
+
+            // Save the resolved cards immediately into a deck
+            var saveCriteria = new SaveDeckCriteria
+            {
+                Id = data.DeckId,
+                Name = data.DeckName,
+                Commander1 = data.Commander1,
+                Commander2 = data.Commander2,
+                Companion = data.Companion,
+                Homebrew = data.Homebrew,
+                DeckList = deckList.ToArray()
+            };
+
+            saveCriteria.DeckList = RemoveCommanderAndCompanion(
+                saveCriteria.DeckList, saveCriteria.Commander1, saveCriteria.Commander2, saveCriteria.Companion);
+
+            int? savedDeckId = saveCriteria.Id;
+            if (saveCriteria.Id > 0)
+                await UpdateDeck(saveCriteria);
+            else
+                savedDeckId = await CreateNewDeck(saveCriteria);
+
+            return Ok(savedDeckId);
         }
 
         [HttpPost]
@@ -437,6 +472,12 @@ namespace MtgCustomDecksBuilder.Server.Controllers
     public class DeckImportData
     {
         public string? DeckList { get; set; }
+        public int? DeckId { get; set; }          // Populated if importing into an existing deck
+        public string? DeckName { get; set; }     // Required for new deck creation
+        public MtgCardDto? Commander1 { get; set; }
+        public MtgCardDto? Commander2 { get; set; }
+        public MtgCardDto? Companion { get; set; }
+        public HomebrewDto? Homebrew { get; set; }
     }
 
 }

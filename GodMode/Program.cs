@@ -40,7 +40,7 @@ namespace God
             #endregion
 
             // Instantiate the loader and run it
-            //var loader = new BulkDataLoaderService(memoryCache, httpClientFactory, dbContext);
+            //var loader = new ScryfallBulkDataLoaderService(httpClientFactory, dbContext);
             //await loader.LoadBulkDataAsync();
             //await loader.LoadBulkDataAsync();
 

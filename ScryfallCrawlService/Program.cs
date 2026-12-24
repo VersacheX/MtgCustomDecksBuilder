@@ -9,7 +9,10 @@ var builder = Host.CreateApplicationBuilder(args);
 // Register EF Core DbContext
 builder.Services.AddDbContext<MtgCustomDecksBuilderContext>(options =>
 {
-    options.UseSqlServer("Data Source=DESKTOP-3K6IPDC;Initial Catalog=MtgCustomDecksBuilder;Integrated Security=True;Trust Server Certificate=True");
+    options.UseSqlServer(
+        "Data Source=DESKTOP-3K6IPDC;Initial Catalog=MtgCustomDecksBuilder;Integrated Security=True;Trust Server Certificate=True",
+        sqlOptions => sqlOptions.CommandTimeout(300) // 5 minutes
+    );
 #if DEBUG
     //options.EnableSensitiveDataLogging();
     //options.EnableDetailedErrors();

@@ -14,6 +14,11 @@ export class CardDetailsDialog implements OnInit {
   selectedSet: any | undefined;
   selectedLanguage: any | undefined;
   availableLanguages: any[] = [];
+  stackCount: number = 1;
+  selectedQuantity: number = 1;
+  quantityOptions: number[] = [1];
+  stackName: string = '';
+  selectedCardForApply: any | undefined;
 
   constructor(
     public dialogRef: MatDialogRef<CardDetailsDialog>,
@@ -24,6 +29,15 @@ export class CardDetailsDialog implements OnInit {
   }
 
   ngOnInit(): void {
+    this.stackCount = this.data?.stackCards?.length ?? 1;
+    this.stackName = this.data?.card?.Name ?? this.data?.Name ?? '';
+    this.quantityOptions = Array.from({ length: this.stackCount }, (_, i) => i + 1);
+    this.selectedQuantity = 1;
+
+    if (this.data?.card) {
+      this.data = this.data.card;
+    }
+
     this.LoadPrintings();
     
   }
@@ -48,14 +62,14 @@ export class CardDetailsDialog implements OnInit {
 
   onLanguageChange(selectedCard: any) {
     this.data = selectedCard;
-    this.cardChanged.emit(this.data);
+    this.selectedCardForApply = selectedCard;
 
     this.LoadPrintings();
   }
 
   onSetChange(selectedCard: any): void {    
     this.data = selectedCard;
-    this.cardChanged.emit(this.data);
+    this.selectedCardForApply = selectedCard;
 
     this.selectedLanguage = undefined;
     this.http.post<any[]>(this.baseUrl + 'MtgCard/GetAvailableLanguageOptionsForPrinting', {
@@ -73,6 +87,16 @@ export class CardDetailsDialog implements OnInit {
         this.selectedLanguage = this.availableLanguages[0];
       }
     });
+  }
+
+  applyPrintingChange() {
+    const updatedCard = this.selectedLanguage ?? this.selectedCardForApply ?? this.data;
+    this.cardChanged.emit({
+      updatedCard,
+      quantity: this.selectedQuantity,
+      stackName: this.stackName
+    });
+    this.dialogRef.close();
   }
 
   getLegalMtgCardLegalities(): any[] {

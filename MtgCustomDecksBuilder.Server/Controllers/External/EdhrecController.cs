@@ -35,31 +35,49 @@ namespace MtgCustomDecksBuilder.Server.Controllers
                 Groups = new Dictionary<string, List<MtgCardDto>>()
             };
 
-            //List<MtgCardDto> legalCards = new List<MtgCardDto>();
             foreach (var key in dto.MtgCardGroupLists.Keys)
             {
+                var groupName = EdhrecDto.GetDisplayName(key);
+                if (!res.Groups.ContainsKey(groupName))
+                    res.Groups.Add(groupName, new List<MtgCardDto>());
+
+                var cardNames = dto.EdhrecCardGroupLists != null && dto.EdhrecCardGroupLists.TryGetValue(key, out var names)
+                    ? names
+                    : new List<string>();
+
+                var includeStats = dto.EdhrecPercentInUserDeckLists != null && dto.EdhrecPercentInUserDeckLists.TryGetValue(key, out var stats)
+                    ? stats
+                    : new List<string>();
+
+                var synergyStats = dto.EdhrecSynergy != null && dto.EdhrecSynergy.TryGetValue(key, out var synergyValues)
+                    ? synergyValues
+                    : new List<string>();
+
                 foreach (MtgCardDto card in dto.MtgCardGroupLists[key])
                 {
-                    int index = dto.EdhrecCardGroupLists[key].FindIndex(x => x.ToLower() == card.Name.ToLower());
-                    string value = dto.EdhrecPercentInUserDeckLists?[key][index] ?? "0.0%";
-                    string synergy = dto.EdhrecSynergy?[key][index] ?? "0.0%";
+                    int index = cardNames.FindIndex(x => x.Equals(card.Name, StringComparison.OrdinalIgnoreCase));
+
+                    string value = index >= 0 && index < includeStats.Count
+                        ? includeStats[index]
+                        : "0.0%";
+
+                    string synergy = index >= 0 && index < synergyStats.Count
+                        ? synergyStats[index]
+                        : "0.0%";
 
                     double synergyPercent = 0.0;
-                    if (synergy != string.Empty)
+                    if (!string.IsNullOrWhiteSpace(synergy))
                         double.TryParse(synergy.Replace("%", ""), out synergyPercent);
 
-                    card.EdhrecIncludeStats = (value+Environment.NewLine + synergy).Replace("\n", "<br/>");
+                    card.EdhrecIncludeStats = (value + Environment.NewLine + synergy).Replace("\n", "<br/>");
                     card.SynergyPercent = synergyPercent;
 
-                    if (!res.Groups.ContainsKey(EdhrecDto.EDHREC_NODE[key])) res.Groups.Add(EdhrecDto.EDHREC_NODE[key], new List<MtgCardDto>());
-                    
-                    res.Groups[EdhrecDto.EDHREC_NODE[key]].Add(card);
+                    res.Groups[groupName].Add(card);
                 }
-                if(res.Groups.ContainsKey(EdhrecDto.EDHREC_NODE[key]))
-                    res.Groups[EdhrecDto.EDHREC_NODE[key]] = res.Groups[EdhrecDto.EDHREC_NODE[key]].OrderByDescending(x => x.SynergyPercent).ToList();
-                else 
-                    res.Groups.Add(EdhrecDto.EDHREC_NODE[key], new List<MtgCardDto>());
 
+                res.Groups[groupName] = res.Groups[groupName]
+                    .OrderByDescending(x => x.SynergyPercent)
+                    .ToList();
             }
 
             return Ok(res);

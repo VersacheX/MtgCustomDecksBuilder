@@ -40,8 +40,9 @@ export class DeckBuilderComponent extends DetailComponent implements OnInit {
   public showImportTable: boolean = false;
   public showExportTable: boolean = false;
   public exportedData: string = '';
+  public addPlusEnabled: boolean = false;
 
-  public displayedColumns: string[] = ['name', 'set', 'manaCost', /*'synergy',*/ 'actions'];
+  public displayedColumns: string[] = ['name', 'count', 'set', 'manaCost', /*'synergy',*/ 'actions'];
   public typeOrder = [
     'battle', 'planeswalker', 'creature', 'sorcery', 'instant',
     'artifact', 'enchantment', 'land'
@@ -92,22 +93,39 @@ export class DeckBuilderComponent extends DetailComponent implements OnInit {
   ImportDeck() {
     this.toggleImportTable();
 
-    this.http.post<any[]>(this.baseUrl + 'decks/Import', this.deckImportData).subscribe(result => {
-      this.setdeckListData(result);
+    const importPayload = {
+      DeckList: this.deckImportData.DeckList,
+      DeckId: this.BusinessObjectId > 0 ? this.BusinessObjectId : null,
+      DeckName: this.deckName || 'Imported Deck',
+      Commander1: this.selectedCommander,
+      Commander2: this.selectedCommander2,
+      Companion: this.selectedCompanion,
+      Homebrew: this.selectedHomebrew
+    };
 
+    this.http.post<number>(this.baseUrl + 'decks/Import', importPayload).subscribe(savedDeckId => {
+      this.BusinessObjectId = savedDeckId;
 
+      this.http.get<any>(this.baseUrl + 'decks/GetById/' + savedDeckId).subscribe(result => {
+        this.selectedHomebrew = result.Homebrew;
+        this.selectedCommander = result.Commander1;
+        this.selectedCommander2 = result.Commander2;
+        this.selectedCompanion = result.Companion;
+        this.deckName = result.Name;
+        this.setdeckListData(result.DeckList);
+      }, error => console.error('Error loading imported deck:', error));
 
     }, error => {
       console.error('Error importing deck:', error);
-      console.log('Error details:', error);
       alert('An error occurred while importing the deck. Please try again.');
     });
   }
 
   groupAndOrderCardsByType(cards: any[]): Record<string, any[]> {
+    const stackedCards = this.buildDeckStacks(cards);
     const groups: Record<string, any[]> = {};
 
-    cards.forEach(card => {
+    stackedCards.forEach(card => {
       const types = card.Types.split(',').map(type => type.trim().toLowerCase());
       let primaryType = types[0];
 
@@ -154,6 +172,29 @@ export class DeckBuilderComponent extends DetailComponent implements OnInit {
     return orderedGroups;
   }
 
+  buildDeckStacks(cards: any[]): any[] {
+    const stacks = new Map<string, any>();
+
+    cards.forEach(card => {
+      const key = (card.Name ?? '').toLowerCase();
+      if (!key) return;
+
+      if (!stacks.has(key)) {
+        stacks.set(key, {
+          ...card,
+          Count: 1,
+          StackCards: [card]
+        });
+      } else {
+        const existing = stacks.get(key);
+        existing.Count += 1;
+        existing.StackCards.push(card);
+      }
+    });
+
+    return Array.from(stacks.values());
+  }
+
   GetDeckColorIdentity() {
     let identity: string[] = [];
 
@@ -178,6 +219,9 @@ export class DeckBuilderComponent extends DetailComponent implements OnInit {
   }
 
   IsCardLegal(card: any) {
+    if (!this.canHaveUnlimitedCopies(card) && this.getStackCount(card) > 1)
+      return false;
+
     if (this.selectedCommander || this.selectedCommander2 || !card.ColorIdentity || card.ColorIdentity === '') {
       let identity: string[] = [];
 
@@ -232,43 +276,123 @@ export class DeckBuilderComponent extends DetailComponent implements OnInit {
   }
 
   RemoveCard(card: any) {
-    const index = this.rawMtgCardData.indexOf(card);
-    if (index > -1) {
+    const index = this.rawMtgCardData.findIndex(x =>
+      (x.Name ?? '').toLowerCase() === (card.Name ?? '').toLowerCase()
+      && (x.ScryfallCardFk ?? null) === (card.ScryfallCardFk ?? null));
+
+    const removeIndex = index >= 0
+      ? index
+      : this.rawMtgCardData.findIndex(x => (x.Name ?? '').toLowerCase() === (card.Name ?? '').toLowerCase());
+
+    if (removeIndex > -1) {
       const updatedData = this.rawMtgCardData.slice();
-      updatedData.splice(index, 1);
+      updatedData.splice(removeIndex, 1);
       this.setdeckListData(updatedData);
     } else {
       console.log('Card not found in mtgCards');
     }
   }
 
-  openCardDetails(card: any): void {
-    let originalCard = card;
-    const dialogRef = this.dialog.open(CardDetailsDialog, {
-      width: '600px',
-      data: card
+  RemoveAllCards(card: any) {
+    const cardName = (card.Name ?? '').toLowerCase();
+    const updatedData = this.rawMtgCardData.filter(x => (x.Name ?? '').toLowerCase() !== cardName);
+    this.setdeckListData(updatedData);
+  }
+
+  AddCardFromStack(card: any) {
+    if (!this.rawMtgCardData)
+      this.rawMtgCardData = [];
+
+    const updatedData = this.rawMtgCardData.slice();
+    updatedData.push(card?.StackCards?.[0] ?? card);
+    this.setdeckListData(updatedData);
+  }
+
+  ToggleAddPlus() {
+    this.addPlusEnabled = !this.addPlusEnabled;
+  }
+
+  canHaveUnlimitedCopies(card: any): boolean {
+    const superTypes = (card?.SuperTypes ?? '')
+      .split(',')
+      .map(x => x.trim().toLowerCase());
+
+    return superTypes.includes('basic');
+  }
+
+  getTypeCardCount(type: string): number {
+    if (!this.orderedGroups || !this.orderedGroups[type])
+      return 0;
+
+    return this.orderedGroups[type].reduce((sum, item) => sum + (item.Count ?? 1), 0);
+  }
+
+  getDeckCardTotal(): number {
+    return this.rawMtgCardData?.length ?? 0;
+  }
+
+  getStackCount(card: any): number {
+    return card?.Count ?? 1;
+  }
+
+  getPrintingBreakdown(card: any): string {
+    const stackCards = card?.StackCards ?? [];
+    if (stackCards.length <= 1)
+      return '';
+
+    const grouped = new Map<string, number>();
+
+    stackCards.forEach(stackCard => {
+      const set = stackCard?.Set ?? '?';
+      const number = stackCard?.Number ?? '?';
+      const label = `${set.toUpperCase()} #${number}`;
+      grouped.set(label, (grouped.get(label) ?? 0) + 1);
     });
 
-    const instance = dialogRef.componentInstance;
-    instance.cardChanged.subscribe((updatedCard: any) => {
-      // Find and replace the original card in rawMtgCardData
-      const index = this.rawMtgCardData.indexOf(originalCard);
-      if (index > -1) {
-        this.rawMtgCardData[index] = updatedCard;
-        this.setdeckListData(this.rawMtgCardData);
-        originalCard = updatedCard;
+    return Array.from(grouped.entries())
+      .map(([label, count]) => `${label} x${count}`)
+      .join(' • ');
+  }
+
+  getAddPlusLabel(): string {
+    return this.addPlusEnabled ? 'Add+ On' : 'Add+';
+  }
+
+  openCardDetails(card: any): void {
+    const baseCard = card?.StackCards?.[0] ?? card;
+    const dialogRef = this.dialog.open(CardDetailsDialog, {
+      width: '600px',
+      data: {
+        card: baseCard,
+        stackCards: card?.StackCards ?? [baseCard]
       }
     });
 
-    // Optionally handle dialog close
-    // dialogRef.afterClosed().subscribe(result => {
-    //   // handle the result if needed
-    // });
+    const instance = dialogRef.componentInstance;
+    instance.cardChanged.subscribe((payload: any) => {
+      const updatedCard = payload?.updatedCard ?? payload;
+      const quantity = Math.max(1, payload?.quantity ?? 1);
+      const stackName = ((payload?.stackName ?? card?.Name ?? '') as string).toLowerCase();
+
+      let replaced = 0;
+      const updatedDeck = this.rawMtgCardData.slice();
+      for (let i = 0; i < updatedDeck.length && replaced < quantity; i++) {
+        if (((updatedDeck[i]?.Name ?? '') as string).toLowerCase() === stackName) {
+          updatedDeck[i] = updatedCard;
+          replaced++;
+        }
+      }
+
+      if (replaced > 0) {
+        this.setdeckListData(updatedDeck);
+      }
+    });
   }
 
   handleSelectedCard(card: any) {
     if (!this.rawMtgCardData)
       this.rawMtgCardData = [];
+
     const updatedData = this.rawMtgCardData.slice();
     updatedData.push(card);
     this.setdeckListData(updatedData);
@@ -287,6 +411,7 @@ export class DeckBuilderComponent extends DetailComponent implements OnInit {
       this.dataSources[type].sortingDataAccessor = (item, property) => {
         switch (property) {
           case 'name': return item.Name.toLowerCase();
+          case 'count': return item.Count ?? 1;
           case 'manaCost': return item.Cmc;
           default: return item[property];
         }
@@ -419,19 +544,25 @@ export class DeckBuilderComponent extends DetailComponent implements OnInit {
   }
 
   generateExportData(): string {
-    // Assuming rawMtgCardData is populated
-    return this.rawMtgCardData.map(card => this.createOriginalString(card)).join('\n');
+    const grouped = new Map<string, { card: any; count: number }>();
+
+    this.rawMtgCardData.forEach(card => {
+      const key = `${card.Name}|${card.Set}|${card.Number}|${card.Lang}`;
+      const existing = grouped.get(key);
+      if (existing) {
+        existing.count++;
+      } else {
+        grouped.set(key, { card, count: 1 });
+      }
+    });
+
+    return Array.from(grouped.values())
+      .map(x => this.createOriginalString(x.card, x.count))
+      .join('\n');
   }
 
-  createOriginalString(card: any): string {
-    // Assuming you have a way to get the count for each card
-    let count = this.getCountForCard(card);
+  createOriginalString(card: any, count: number): string {
     return `${count} ${card.Name} (${card.Set}) ${card.Number}`;
-  }
-
-  getCountForCard(card: any): number {
-    // Implement your logic to get the count for the card
-    return 1; // Example
   }
 
   ripDeckImages() {

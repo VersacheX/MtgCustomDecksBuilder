@@ -51,13 +51,19 @@ namespace MtgDeckBuilderServices
                     {
                         if (d.GetProperty("type").GetString() == "all_cards")
                         {
-                            downloadUrl = d.GetProperty("download_uri").GetString();
+                            downloadUrl = d.TryGetProperty("jsonl_download_uri", out var uriEl)
+                                ? uriEl.GetString()
+                                : d.GetProperty("download_uri").GetString();
                             break;
                         }
                     }
                     if (downloadUrl != null)
                     {
-                        HttpResponseMessage bulkDataResponse = await client.GetAsync(downloadUrl, cancellationToken);
+                        HttpResponseMessage bulkDataResponse = await client.GetAsync(
+                            downloadUrl,
+                            HttpCompletionOption.ResponseHeadersRead,  // ← stream content, don't buffer
+                            cancellationToken);
+
                         bulkDataResponse.EnsureSuccessStatusCode();
 
                         using var decompressed = await GetDecompressedCardResponseStreamAsync(bulkDataResponse.Content);
@@ -104,11 +110,7 @@ namespace MtgDeckBuilderServices
 
                     try
                     {
-                        var options = new JsonSerializerOptions
-                        {
-                            PropertyNameCaseInsensitive = true
-                        };
-                        var card = JsonSerializer.Deserialize<ScryfallCardDto>(line, options);
+                        var card = JsonSerializer.Deserialize<ScryfallCardDto>(line, _deserializeOptions);
                         if (card?.Id != null)
                             batch.Add(card);
                     }
@@ -391,7 +393,11 @@ namespace MtgDeckBuilderServices
                 Convert.GetTypeCode(type) != TypeCode.Object;
         }
 
-
+        // Define once, outside the loop (or as a static field)
+        private static readonly JsonSerializerOptions _deserializeOptions = new()
+        {
+            PropertyNameCaseInsensitive = true
+        };
 
         private static string ComputeSha256Hash(string rawJson)
         {
@@ -405,11 +411,21 @@ namespace MtgDeckBuilderServices
         {
             var stream = await content.ReadAsStreamAsync();
             var encoding = string.Join(",", content.Headers.ContentEncoding);
+            var contentType = content.Headers.ContentType?.MediaType ?? string.Empty;
 
-            return encoding.Contains("gzip") ? new GZipStream(stream, CompressionMode.Decompress)
-                 : encoding.Contains("deflate") ? new DeflateStream(stream, CompressionMode.Decompress)
-                 : encoding.Contains("br") ? new BrotliStream(stream, CompressionMode.Decompress)
-                 : throw new NotSupportedException($"Encoding '{encoding}' is not supported.");
+            // HttpClient may have already decompressed (stripping Content-Encoding header),
+            // or the file is a .gz static download advertised via Content-Type.
+            if (encoding.Contains("gzip") || contentType.Contains("gzip") || contentType.Contains("x-gzip"))
+                return new GZipStream(stream, CompressionMode.Decompress);
+
+            if (encoding.Contains("deflate"))
+                return new DeflateStream(stream, CompressionMode.Decompress);
+
+            if (encoding.Contains("br"))
+                return new BrotliStream(stream, CompressionMode.Decompress);
+
+            // No Content-Encoding: either already decompressed by HttpClient, or plain stream.
+            return stream;
         }
 
 

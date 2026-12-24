@@ -324,11 +324,8 @@ namespace MtgCustomDecksBuilder.Server.Controllers
                 });
             }
 
-            if (criteria.IgnoredCardList != null && criteria.IgnoredCardList.Any())
-            {
-                var ignoredNames = criteria.IgnoredCardList.Select(card => card.Name?.ToLower()).ToHashSet();
-                query = query.Where(card => !ignoredNames.Contains(card.Name?.ToLower()));
-            }
+            // Intentionally do not filter out cards already in the deck.
+            // Deck builder supports adding duplicate copies and then validating legality separately.
 
             if (!string.IsNullOrWhiteSpace(criteria.ColorIdentity))
             {
