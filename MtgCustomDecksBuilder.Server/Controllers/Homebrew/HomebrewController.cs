@@ -52,8 +52,7 @@ namespace MtgCustomDecksBuilder.Server.Controllers
 
             try
             {
-                resultSet = _masterContext.DeckRuleCriteria.Where(x => criteria == null || 
-                                                            (criteria.IsMasterDefault == true && x.IsMasterDefault == criteria.IsMasterDefault))
+resultSet = _masterContext.DeckRuleCriteria.Where(x => criteria == null || criteria.IsMasterDefault == null || x.IsMasterDefault == criteria.IsMasterDefault)
                     .Include(x => x.GameFormatFkNavigation)
                     .Include(x => x.MtgFormatFkNavigation)
                     .Include(x => x.DeckRuleCriteriaAllowedSets)
