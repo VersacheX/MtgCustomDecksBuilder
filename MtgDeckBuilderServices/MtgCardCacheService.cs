@@ -64,10 +64,13 @@ public class MtgCardCacheService
             var set = scryfallSets.FirstOrDefault(x => x.Id.ToString() == card.SetId);
             if (set != null && card.OracleId != null)
             {
-                if (variantList.ContainsKey(card.OracleId))
-                    variantList[card.OracleId].Add(set);
-                else
-                    variantList.Add(card.OracleId, new List<ScryfallMtgSet>() { set });
+                if (!variantList.TryGetValue(card.OracleId, out var variants))
+                {
+                    variants = new List<ScryfallMtgSet>();
+                    variantList.Add(card.OracleId, variants);
+                }
+                if (!variants.Any(existingSet => existingSet.Id == set.Id))
+                    variants.Add(set);
             }
         }
         //_cache.Set("ScryfallCardVariantCache", variantList);
