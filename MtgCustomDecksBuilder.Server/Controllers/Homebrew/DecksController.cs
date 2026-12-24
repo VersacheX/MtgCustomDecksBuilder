@@ -56,8 +56,6 @@ namespace MtgCustomDecksBuilder.Server.Controllers
         [HttpGet("{id}")]
         public async Task<IActionResult> GetDeckImagesZip(int id)
         {
-            return BadRequest();
-
             // Retrieve the deck from the database
             UserDeck? deck = await _masterContext.UserDecks
                                         .Include(deck => deck.UserDeckCards)

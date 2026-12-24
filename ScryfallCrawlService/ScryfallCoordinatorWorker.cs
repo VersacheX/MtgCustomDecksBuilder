@@ -54,7 +54,8 @@ public class ScryfallCoordinatorWorker : BackgroundService
                         _logger.LogError(ex, "Bulk worker failed, saving progress at index {Index}", ex.LastProcessedIndex);
                         state.BulkIndex = ex.LastProcessedIndex;
                         await SaveStateAsync(state);
-                        throw;
+                        await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken);
+                        continue;
                     }
                     catch (OperationCanceledException)
                     {

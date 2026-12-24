@@ -38,30 +38,27 @@ namespace BObj.Dto
             try
             {
                 var isLegalInFormat = card.MtgCardLegalities?.Any(legality => legality.Format == GameFormatName && legality.Legality.ToLower() == "legal") ?? false;
-
-                if (cache.TryGetValue("ScryfallSetsCache", out List<ScryfallMtgSet> sets)) {
-
-                    var existSets = card.MtgCardSets;
-
-                    var hasValidSetType = true;
-                    var isInAllowedSet = true;
-                    if (AllowedSets?.Count() > 0 /*&& SetTypes != null*/)
-                    {
-                        hasValidSetType = AllowedSets.Any(allowedSet => existSets.Any(cardSet => cardSet.SetType == allowedSet.Type));
-
-                        isInAllowedSet = AllowedSets.Any(allowedSet => existSets.Any(cardSet => cardSet.ScryfallId.ToString() == allowedSet.ScryfallId));
-                    }
-
-                    return isLegalInFormat && hasValidSetType && isInAllowedSet;
+                if (!isLegalInFormat)
+                {
+                    return false;
                 }
 
+                var existingSets = card.MtgCardSets ?? new List<MtgCardSetDto>();
+
+                var hasValidSetType = true;
+                var isInAllowedSet = true;
+                if (AllowedSets?.Count() > 0)
+                {
+                    hasValidSetType = AllowedSets.Any(allowedSet => existingSets.Any(cardSet => cardSet.SetType == allowedSet.Type));
+                    isInAllowedSet = AllowedSets.Any(allowedSet => existingSets.Any(cardSet => cardSet.ScryfallId.ToString() == allowedSet.ScryfallId));
+                }
+
+                return hasValidSetType && isInAllowedSet;
             }
-            catch (Exception ex)
+            catch
             {
-
+                return false;
             }
-
-            return true;
         }
     }
 

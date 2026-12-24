@@ -107,8 +107,9 @@ export class CommanderSelectionComponent implements OnInit, OnChanges {
   }
 
   isGenericPartner(card: any): boolean {
-    return card.Keywords.some((kw: string) => kw.toLowerCase() === 'partner') &&
-            !card.Keywords.some((kw: string) => kw.toLowerCase() === 'partner with')
+    const keywords = card?.Keywords ?? [];
+    return keywords.some((kw: string) => kw.toLowerCase() === 'partner') &&
+            !keywords.some((kw: string) => kw.toLowerCase() === 'partner with');
   }
 
   getGenericPartners(): any[] {

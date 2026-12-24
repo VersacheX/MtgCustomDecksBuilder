@@ -54,7 +54,11 @@ namespace ScryfallCrawlService
                 entity.Uri = set.GetProperty("uri").GetString();
                 entity.ScryfallUri = set.GetProperty("scryfall_uri").GetString();
                 entity.SearchUri = set.GetProperty("search_uri").GetString();
-                entity.ReleasedAt = set.TryGetProperty("released_at", out var releasedAt) ? releasedAt.GetDateTime() : (DateTime?)null;
+                entity.ReleasedAt = set.TryGetProperty("released_at", out var releasedAt)
+                    && releasedAt.ValueKind == JsonValueKind.String
+                    && releasedAt.TryGetDateTime(out var releasedAtDate)
+                        ? releasedAtDate
+                        : (DateTime?)null;
                 entity.SetType = set.GetProperty("set_type").GetString();
                 entity.CardCount = set.GetProperty("card_count").GetInt32();
                 entity.Digital = set.GetProperty("digital").GetBoolean();
@@ -79,7 +83,7 @@ namespace ScryfallCrawlService
         {
             client.DefaultRequestHeaders.Clear();
             client.DefaultRequestHeaders.Add("Accept", "application/json, text/plain, */*");
-            client.DefaultRequestHeaders.Add("Accept-Encoding", "gzip, deflate, br, zstd");
+            client.DefaultRequestHeaders.Add("Accept-Encoding", "gzip, deflate, br");
             client.DefaultRequestHeaders.Add("Accept-Language", "en-US,en;q=0.9");
             client.DefaultRequestHeaders.Add("Cache-Control", "max-age=0");
             client.DefaultRequestHeaders.Add("Priority", "u=0, i");
