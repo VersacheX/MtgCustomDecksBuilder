@@ -82,7 +82,10 @@ public class ScryfallCoordinatorWorker : BackgroundService
                     // Only update NextRun if it's not already in the future
                     if (state.NextRun <= DateTime.UtcNow)
                     {
-                        state.NextRun = state.NextRun.Add(_interval);
+                        do
+                        {
+                            state.NextRun = state.NextRun.Add(_interval);
+                        } while (state.NextRun <= DateTime.UtcNow);
                     }
                 }
                 await SaveStateAsync(state);
