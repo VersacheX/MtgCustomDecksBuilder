@@ -364,3 +364,7 @@ FodyWeavers.xsd
 /ScryfallCrawlService/currentScryfallCardBulk.json
 /ScryfallCrawlService/next_run.txt
 /ScryfallCrawlService/ScryfallCrawlState.json
+
+.output/
+
+currentScryfallCardBulk.json
