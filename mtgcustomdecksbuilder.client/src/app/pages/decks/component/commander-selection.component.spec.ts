@@ -38,6 +38,7 @@ describe('CommanderSelectionComponent', () => {
 
   it('should emit commanderSelected when onCommanderChange is called', () => {
     spyOn(component.commanderSelected, 'emit');
+    component.selectedPartner = commandersMock[3];
     component.onCommanderChange(commandersMock[0]);
     expect(component.commanderSelected.emit).toHaveBeenCalledWith(commandersMock[0]);
     expect(component.selectedCommander).toBe(commandersMock[0]);
