@@ -47,7 +47,7 @@ builder.Services.AddCors(options =>
 builder.Services.AddDbContext<MtgDeckBuilderIdentityContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("MtgDeckBuilderIdentity")));
 
-builder.Services.AddDefaultIdentity<MyUser>(options =>
+builder.Services.AddIdentityApiEndpoints<MyUser>(options =>
                 options.SignIn.RequireConfirmedAccount = true)
     .AddEntityFrameworkStores<MtgDeckBuilderIdentityContext>();
 
