@@ -492,7 +492,9 @@ namespace BObj.Scryfall
                         continue;
                     var valA = prop.GetValue(faceA);
                     var valB = prop.GetValue(faceB);
-                    if (!Equals(valA, valB))
+                    if (prop.PropertyType == typeof(ScryfallCardImageUris)
+                        ? !AreEqual(valA as ScryfallCardImageUris, valB as ScryfallCardImageUris)
+                        : !ArePropertyValuesEqual(valA, valB))
                         return false;
                 }
             }
