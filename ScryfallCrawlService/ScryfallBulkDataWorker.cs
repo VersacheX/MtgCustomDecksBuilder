@@ -33,6 +33,10 @@ namespace ScryfallCrawlService
                 _logger.LogWarning("Bulk data loading was cancelled.");
                 throw new BulkWorkerException("Bulk worker failed", lastProcessedIndex, ex);
             }
+catch (BulkWorkerException)
+            {
+                throw;
+            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error in bulk data loading.");
