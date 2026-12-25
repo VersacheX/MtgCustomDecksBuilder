@@ -37,7 +37,10 @@ namespace BObj.Dto
         {
             try
             {
-                var isLegalInFormat = card.MtgCardLegalities?.Any(legality => legality.Format == GameFormatName && legality.Legality.ToLower() == "legal") ?? false;
+                var formatKey = string.Concat((GameFormatName ?? string.Empty).Where(char.IsLetterOrDigit));
+                var isLegalInFormat = card.MtgCardLegalities?.Any(legality =>
+                    string.Equals(string.Concat((legality.Format ?? string.Empty).Where(char.IsLetterOrDigit)), formatKey, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(legality.Legality, "legal", StringComparison.OrdinalIgnoreCase)) ?? false;
                 if (!isLegalInFormat)
                 {
                     return false;
