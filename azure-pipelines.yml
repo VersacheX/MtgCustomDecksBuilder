@@ -83,7 +83,7 @@ steps:
     script: 'npm install'
 
 - script: |
-    npm run build mtgcustomdecksbuilder.client --configuration=staging
+    npm run build:staging
   workingDirectory: 'mtgcustomdecksbuilder.client'
   displayName: 'Build Angular Client (Staging)'
 
@@ -113,6 +113,7 @@ steps:
     SourceFolder: '$(Build.SourcesDirectory)/mtgcustomdecksbuilder.client'
     Contents: |
       **/Dockerfile
+      nginx.conf
       dist/**
     TargetFolder: '$(Build.ArtifactStagingDirectory)/docker-client-staging'
 
@@ -124,7 +125,7 @@ steps:
     publishLocation: 'Container'
 
 - script: |
-    npm run build mtgcustomdecksbuilder.client --configuration=production
+    npm run build:production
   workingDirectory: 'mtgcustomdecksbuilder.client'
   displayName: 'Build Angular Client (Production)'
 
@@ -153,6 +154,7 @@ steps:
     SourceFolder: 'mtgcustomdecksbuilder.client'
     Contents: |
       **/Dockerfile
+      nginx.conf
       dist/**
     TargetFolder: '$(Build.ArtifactStagingDirectory)/docker-client-production'
 
