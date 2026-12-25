@@ -75,8 +75,8 @@ Global
 		{175870A2-1003-4A50-8FD8-3FD58B53D02B}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{175870A2-1003-4A50-8FD8-3FD58B53D02B}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{175870A2-1003-4A50-8FD8-3FD58B53D02B}.Release|Any CPU.Build.0 = Release|Any CPU
-		{175870A2-1003-4A50-8FD8-3FD58B53D02B}.Stg|Any CPU.ActiveCfg = Debug|Any CPU
-		{175870A2-1003-4A50-8FD8-3FD58B53D02B}.Stg|Any CPU.Build.0 = Debug|Any CPU
+		{175870A2-1003-4A50-8FD8-3FD58B53D02B}.Stg|Any CPU.ActiveCfg = Stg|Any CPU
+		{175870A2-1003-4A50-8FD8-3FD58B53D02B}.Stg|Any CPU.Build.0 = Stg|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
