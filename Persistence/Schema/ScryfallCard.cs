@@ -7,6 +7,8 @@ namespace Persistence.Schema
     {
         public ScryfallCard()
         {
+            UserDeckCards = new HashSet<UserDeckCard>();
+            ScryfallCardFaces = new HashSet<ScryfallCardFace>();
             ScryfallCardImageUris = new HashSet<ScryfallCardImageUri>();
             ScryfallCardLegalities = new HashSet<ScryfallCardLegality>();
             ScryfallCardPrices = new HashSet<ScryfallCardPrice>();
@@ -69,7 +71,17 @@ namespace Persistence.Schema
         public bool? Textless { get; set; }
         public bool? Booster { get; set; }
         public bool? StorySpotlight { get; set; }
+        public int? CardFacesCount { get; set; }
+        public string? Keywords { get; set; }
+        public string? FrameEffects { get; set; }
+        public string? SecurityStamp { get; set; }
+        public int? EdhrecRank { get; set; }
+        public int? PennyRank { get; set; }
+        public string? Power { get; set; }
+        public string? Toughness { get; set; }
 
+        public virtual ICollection<UserDeckCard> UserDeckCards { get; set; }
+        public virtual ICollection<ScryfallCardFace> ScryfallCardFaces { get; set; }
         public virtual ICollection<ScryfallCardImageUri> ScryfallCardImageUris { get; set; }
         public virtual ICollection<ScryfallCardLegality> ScryfallCardLegalities { get; set; }
         public virtual ICollection<ScryfallCardPrice> ScryfallCardPrices { get; set; }

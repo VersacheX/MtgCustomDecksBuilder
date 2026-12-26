@@ -1,4 +1,8 @@
 export const environment = {
   production: true,
-  apiUrl: 'https://localhost:7266/'
+  apiUrl: 'https://mtg-server-prod/',
+  jwtIssuer: 'https://mtg-server-prod',
+  featureFlags: {
+    enableExperimentalFeatureX: false
+  }
 };

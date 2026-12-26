@@ -1,0 +1,25 @@
+<h2 mat-dialog-title>Create New Deck</h2>
+<mat-dialog-content>
+  <mat-form-field appearance="fill" style="width:100%">
+    <mat-label>Deck Name</mat-label>
+    <input matInput [(ngModel)]="deckName" />
+  </mat-form-field>
+
+  <mat-form-field appearance="fill" class="w-100">
+    <mat-label>Select Homebrew</mat-label>
+    <mat-select [(ngModel)]="selectedHomebrew" name="selectedHomebrew" required (selectionChange)="onHomebrewChange()">
+      <mat-option *ngFor="let homebrew of homebrews" [value]="homebrew">
+        {{ homebrew.name || homebrew.Name }}
+      </mat-option>
+    </mat-select>
+  </mat-form-field>
+
+  <app-commander-selection [homebrew]="selectedHomebrew" *ngIf="selectedHomebrew && requiresCommander()"
+                           (commanderSelected)="onCommanderSelected($event)"
+                           (partnerSelected)="onPartnerSelected($event)">
+  </app-commander-selection>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button (click)="onCancel()">Cancel</button>
+  <button mat-raised-button color="primary" (click)="onSave()" [disabled]="!canSave()">Save</button>
+</mat-dialog-actions>

@@ -1,0 +1,72 @@
+<div class="dialog-container">
+  <div class="header-section">
+    <h2 class="card-name">{{data.Name}}</h2>
+    <p class="card-flavor">{{data.Flavor}}</p>
+  </div>
+  <div class="content-section">
+    <div class="image-section">
+      <img [src]="getCardImageUrl(data)" alt="Card Image" class="card-image">
+    </div>
+    <!--<div class="printing-section">
+    <label for="setSelect">Set:</label>
+    <select id="setSelect" class="form-control" [(ngModel)]="selectedSet" (change)="onSetChange(selectedSet)">
+      <option *ngFor="let card of printings" cardImageHoverPopup [attr.data-card]="card | json" [ngValue]="card">{{card.SetName}}</option>
+    </select>
+
+    <label for="languageSelect">Language:</label>
+    <select id="languageSelect" class="form-control" [(ngModel)]="selectedLanguage" (change)="onLanguageChange(selectedLanguage)">
+      <option *ngFor="let card of availableLanguages" cardImageHoverPopup [attr.data-card]="card | json" [ngValue]="card">{{card.Lang}}</option>
+    </select>
+  </div>-->
+    <div class="printing-section">
+      <mat-form-field appearance="fill" style="width: 100%;">
+        <mat-label>Set</mat-label>
+        <mat-select [(ngModel)]="selectedSet" (selectionChange)="onSetChange($event.value)">
+          <mat-option *ngFor="let card of printings"
+                      cardImageHoverPopup
+                      [attr.data-card]="card | json"
+                      [attr.data-voffset]="0.55"
+                      [attr.data-height]="350"
+                      [value]="card">
+            {{card.SetName}}
+          </mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="fill" style="width: 100%; margin-top: 16px;">
+        <mat-label>Language</mat-label>
+        <mat-select [(ngModel)]="selectedLanguage" (selectionChange)="onLanguageChange($event.value)">
+          <mat-option *ngFor="let card of availableLanguages"
+                      cardImageHoverPopup
+                      [attr.data-card]="card | json"
+                      [attr.data-voffset]="0.55"
+                      [attr.data-height]="350"
+                      [value]="card">
+            {{card.Lang}}
+          </mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="fill" style="width: 100%; margin-top: 16px;" *ngIf="stackCount > 1">
+        <mat-label>Quantity to change</mat-label>
+        <mat-select [(ngModel)]="selectedQuantity">
+          <mat-option *ngFor="let qty of quantityOptions" [value]="qty">
+            {{qty}}
+          </mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+  </div>
+  <div class="footer-section">
+    <div class="list-section">
+      <h3>Legal In</h3>
+      <span *ngFor="let legality of getLegalMtgCardLegalities()">
+        {{legality.Format}}&nbsp;
+      </span>
+    </div>
+  </div>
+  <div mat-dialog-actions>
+    <button mat-button color="primary" (click)="applyPrintingChange()">Apply Printing</button>
+    <button mat-button (click)="onNoClick()">Close</button>
+  </div>
+</div>

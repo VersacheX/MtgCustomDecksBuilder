@@ -1,0 +1,168 @@
+using DeckBuilderBlazor.Components;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using MtgCustomDecksBuilder.Server.Schema.ApplicationDbContext;
+using MtgDeckBuilderServices;
+using Persistence.Schema;
+using System.Text;
+//using Microsoft.AspNetCore.Components.WebAssembly.Server;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Add services to the container.
+// CreateBuilder already loads JSON, user secrets, environment variables, and command-line arguments.
+
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient();
+//builder.Services.AddTransient<ImageProcessor>();
+builder.Services.AddScoped<ScryfallBulkDataLoaderService>();
+builder.Services.AddScoped<MtgCardCacheService>();
+builder.Services.AddScoped<EdhrecApiService>();
+builder.Services.AddScoped<SpellBookApiService>();
+builder.Services.AddScoped<IMtgApiAuthorizationService, MtgApiAuthorizationService>();
+
+var allowSpecificOrigins = "_allowClientOrigin";
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy(name: allowSpecificOrigins,
+        policy =>
+        {
+            //policy.AllowAnyOrigin();
+            policy.WithOrigins(allowedOrigins)
+                .AllowAnyHeader()
+                .AllowAnyMethod()
+                .AllowCredentials();
+        });
+});
+
+// Add services to the container.
+//var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+builder.Services.AddDbContext<MtgDeckBuilderIdentityContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("MtgDeckBuilderIdentity")));
+
+builder.Services.AddIdentityApiEndpoints<MyUser>(options =>
+                options.SignIn.RequireConfirmedAccount = true)
+    .AddEntityFrameworkStores<MtgDeckBuilderIdentityContext>();
+
+
+builder.Services.AddAuthentication()
+    .AddJwtBearer(options =>
+    {
+        var key = builder.Configuration["Jwt:Key"];
+        var keyBytes = Encoding.ASCII.GetBytes(key);
+        options.SaveToken = true;
+
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            //define which claim requires to check
+            ValidateIssuerSigningKey = true,
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            IssuerSigningKey = new SymmetricSecurityKey(keyBytes),
+            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+            ValidAudience = builder.Configuration["Jwt:Issuer"]
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var token = context.Request.Cookies["mtgdb_auth_cookie"];
+                context.Token = token;
+                return Task.CompletedTask;
+            }
+        };
+    });
+
+
+//ADD CONTEXT CONNECTIONS
+//TO SCAFFOLD THIS DB USE: dotnet ef dbcontext scaffold "Data Source=DESKTOP-3K6IPDC;Initial Catalog=MtgCustomDecksBuilder;Integrated Security=True;Trust Server Certificate=True" Microsoft.EntityFrameworkCore.SqlServer -o Schema --force
+builder.Services.AddDbContext<MtgCustomDecksBuilderContext>(options =>
+{
+    options.UseSqlServer(builder.Configuration.GetConnectionString("MtgCustomDecksBuilder") ?? throw new InvalidOperationException("Connection string for master context not found."));
+#if DEBUG
+    options.EnableSensitiveDataLogging(); // Enable sensitive data logging
+    options.EnableDetailedErrors(); // Enable detailed error messages);
+#endif
+});
+
+builder.Services.AddTransient<TokenManagerMiddleware>();
+builder.Services.AddTransient<IJwtTokenManager, JwtTokenManager>();
+builder.Services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
+//builder.Services.AddSingleton<MtgApiManager.Lib.Service.IMtgServiceProvider, MtgApiManager.Lib.Service.MtgServiceProvider>();
+builder.Services.AddDistributedMemoryCache();
+
+
+builder.Services.AddRazorComponents()
+    .AddInteractiveServerComponents();
+
+
+
+builder.Services.Configure<IdentityOptions>(options =>
+{
+    // Default Lockout settings.
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+    options.Lockout.MaxFailedAccessAttempts = 5;
+    options.Lockout.AllowedForNewUsers = true;
+});
+
+//adding jwt auth
+builder.Services.AddScoped<IJwtTokenManager, JwtTokenManager>();
+
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    // Cookie settings
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+    options.Cookie.SameSite = SameSiteMode.Strict;
+    options.ExpireTimeSpan = TimeSpan.FromDays(7);
+
+
+#if DEBUG
+    options.Cookie.SecurePolicy = CookieSecurePolicy.None;
+#else
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+#endif
+
+    options.LoginPath = "/Login"; //TODO: change this to a controller action
+    options.AccessDeniedPath = "/AccessDenied";
+    options.SlidingExpiration = true;
+});
+
+var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var cacheService = scope.ServiceProvider.GetRequiredService<MtgCardCacheService>();
+    //cacheService.LoadCaches();
+}
+
+app.MapIdentityApi<MyUser>();
+
+
+// Configure the HTTP request pipeline.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error", createScopeForErrors: true);
+    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
+    app.UseHsts();
+}
+
+app.UseHttpsRedirection();
+
+app.UseStaticFiles();
+app.UseAntiforgery();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.UseMiddleware<TokenManagerMiddleware>();
+
+app.MapRazorComponents<App>()
+    .AddInteractiveServerRenderMode();
+    //.AddInteractiveWebAssemblyRenderMode(); // Only if you use InteractiveAuto or InteractiveWebAssembly
+
+app.Run();

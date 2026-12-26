@@ -1,5 +1,5 @@
-﻿using Persistence.Schema;
-using System.Linq.Expressions;
+﻿using Microsoft.Extensions.Caching.Memory;
+using Persistence.Schema;
 
 namespace BObj.Dto
 {
@@ -18,11 +18,12 @@ namespace BObj.Dto
             {
                 Id = entity.DeckRuleCriterionPk,
                 Name = entity.Name,
-                GameFormatName = entity.GameFormatFkNavigation.Name,
+                GameFormatName = entity.GameFormatFkNavigation?.Name,
                 AllowedSets = entity.DeckRuleCriteriaAllowedSets.Select(allowedSet => new AllowedSetDto
                 {
                     Id = allowedSet.MtgSetFk ?? 0,
-                    Type = allowedSet.MtgSetFkNavigation.Type
+                    ScryfallId = allowedSet.ScryfallMtgSetId?.ToString(),
+                    Type = allowedSet.ScryfallMtgSet?.SetType
                 }).ToList(),
                 SetTypes = entity.DeckRuleCriteriaSetTypes.Select(setType => new SetTypeDto
                 {
@@ -32,52 +33,42 @@ namespace BObj.Dto
             };
         }
 
-        public bool IsCardLegal(MtgCard card)
+        public bool IsCardLegal(MtgCardDto card, IMemoryCache cache)
         {
-            if (AllowedSets != null && SetTypes != null)
+            try
             {
-                var isLegalInFormat = card.MtgCardLegalities.Any(legality => legality.Format == GameFormatName && legality.Legality == "Legal");
+                var formatKey = string.Concat((GameFormatName ?? string.Empty).Where(char.IsLetterOrDigit));
+                var isLegalInFormat = card.MtgCardLegalities?.Any(legality =>
+                    string.Equals(string.Concat((legality.Format ?? string.Empty).Where(char.IsLetterOrDigit)), formatKey, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(legality.Legality, "legal", StringComparison.OrdinalIgnoreCase)) ?? false;
+                if (!isLegalInFormat)
+                {
+                    return false;
+                }
 
-                var hasValidSetType = AllowedSets.Any(allowedSet => card.MtgCardSets.Any(cardSet => cardSet.MtgSetFkNavigation.Type == allowedSet.Type));
+                var existingSets = card.MtgCardSets ?? new List<MtgCardSetDto>();
 
-                var isInAllowedSet = AllowedSets.Any(allowedSet => card.MtgCardSets.Any(cardSet => cardSet.MtgSetFk == allowedSet.Id));
+                var hasValidSetType = true;
+                var isInAllowedSet = true;
+                if (AllowedSets?.Count() > 0)
+                {
+                    hasValidSetType = AllowedSets.Any(allowedSet => existingSets.Any(cardSet => cardSet.SetType == allowedSet.Type));
+                    isInAllowedSet = AllowedSets.Any(allowedSet => existingSets.Any(cardSet => cardSet.ScryfallId.ToString() == allowedSet.ScryfallId));
+                }
 
-                return isLegalInFormat && hasValidSetType && isInAllowedSet;
+                return hasValidSetType && isInAllowedSet;
             }
-
-            return true;
-        }
-
-        public bool IsCardLegal(MtgCardDto card)
-        {
-            if (AllowedSets != null && SetTypes != null)
+            catch
             {
-                var isLegalInFormat = card.MtgCardLegalities.Any(legality => legality.Format == GameFormatName && legality.Legality == "Legal");
-
-                var hasValidSetType = AllowedSets.Any(allowedSet => card.MtgCardSets.Any(cardSet => cardSet.SetType == allowedSet.Type));
-
-                var isInAllowedSet = AllowedSets.Any(allowedSet => card.MtgCardSets.Any(cardSet => cardSet.MtgSetFk == allowedSet.Id));
-
-                return isLegalInFormat && hasValidSetType && isInAllowedSet;
+                return false;
             }
-
-            return true;
-        }
-
-        public Expression<Func<MtgCard, bool>> BuildCardLegalPredicate()
-        {
-            return card =>
-                (AllowedSets != null && AllowedSets.Any() && SetTypes != null && SetTypes.Any()) &&
-                card.MtgCardLegalities.Any(legality => legality.Format == GameFormatName && legality.Legality == "Legal") &&
-                card.MtgCardSets.Any(cardSet => AllowedSets.Any(allowedSet =>
-                    cardSet.MtgSetFkNavigation.Type == allowedSet.Type ||
-                    cardSet.MtgSetFk == allowedSet.Id));
         }
     }
 
     public class AllowedSetDto
     {
         public int Id { get; set; }
+        public string? ScryfallId { get; set; }
         public string? Type { get; set; }
     }
 

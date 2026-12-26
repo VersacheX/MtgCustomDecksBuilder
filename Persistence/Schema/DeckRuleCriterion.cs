@@ -21,6 +21,7 @@ namespace Persistence.Schema
         public int? SideboardCount { get; set; }
         public bool? CommanderAllowed { get; set; }
         public bool? CompanionAllowed { get; set; }
+        public bool? IsMasterDefault { get; set; }
 
         public virtual GameFormat? GameFormatFkNavigation { get; set; }
         public virtual MtgFormat? MtgFormatFkNavigation { get; set; }

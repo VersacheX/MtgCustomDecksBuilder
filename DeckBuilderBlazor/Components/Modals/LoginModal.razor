@@ -1,0 +1,76 @@
+
+@using Microsoft.AspNetCore.Components.Authorization
+@using MtgDeckBuilderServices
+@inject NavigationManager Navigation
+@inject IMtgApiAuthorizationService AuthService
+@inject IHttpContextAccessor HttpContextAccessor
+
+@if (IsOpen)
+{
+    <div class="modal-backdrop fade show"></div>
+    <div class="modal show d-block" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Log In</h5>
+                    <button type="button" class="btn-close" @onclick="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Username</label>
+                        <input id="username" class="form-control" @bind="Username" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password</label>
+                        <input id="password" type="password" class="form-control" @bind="Password" />
+                    </div>
+                    @if (!string.IsNullOrEmpty(ErrorMessage))
+                    {
+                        <div class="alert alert-danger">@ErrorMessage</div>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-primary" @onclick="Login">Log In</button>
+                    <button class="btn btn-secondary" @onclick="Close">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public EventCallback<bool> IsOpenChanged { get; set; }
+    [Parameter] public EventCallback OnLoginSuccess { get; set; }
+
+    private string Username { get; set; }
+    private string Password { get; set; }
+    private string ErrorMessage { get; set; }
+
+    private async Task Login()
+    {
+        ErrorMessage = string.Empty;
+        var httpContext = HttpContextAccessor.HttpContext;
+        if(httpContext == null)
+        {
+            ErrorMessage = "Unable to access HttpContext.";
+            return;
+        }
+
+        var result = await AuthService.AuthenticateAndSignInAsync(httpContext, Username, Password);
+        if (result != null)
+        {
+            await IsOpenChanged.InvokeAsync(false);
+            await OnLoginSuccess.InvokeAsync();
+        }
+        else
+        {
+            ErrorMessage = "Invalid credentials.";
+        }
+    }
+
+    private async Task Close()
+    {
+        await IsOpenChanged.InvokeAsync(false);
+    }
+}
