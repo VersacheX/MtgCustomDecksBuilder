@@ -552,6 +552,49 @@ export class DeckBuilderComponent extends DetailComponent implements OnInit {
     this.selectedCommander2 = card;
   }
 
+  private syncSingleCommanderInDeck(oldCard: any, newCard: any) {
+    const oldId = oldCard?.ScryfallCardFk ?? null;
+    const newId = newCard?.ScryfallCardFk ?? null;
+
+    if (oldId != null && newId != null && oldId === newId)
+      return;
+
+    const updatedDeck = (this.rawMtgCardData ?? []).slice();
+    const oldIndex = this.findDeckCardIndex(updatedDeck, oldCard);
+
+    if (oldIndex >= 0) {
+      if (newCard) {
+        updatedDeck[oldIndex] = newCard;
+      } else {
+        updatedDeck.splice(oldIndex, 1);
+      }
+    } else if (newCard) {
+      const newIndex = this.findDeckCardIndex(updatedDeck, newCard);
+      if (newIndex < 0)
+        updatedDeck.push(newCard);
+    }
+
+    this.setdeckListData(updatedDeck);
+  }
+
+  private findDeckCardIndex(deck: any[], card: any): number {
+    if (!card)
+      return -1;
+
+    const cardFk = card?.ScryfallCardFk ?? null;
+    if (cardFk != null) {
+      const byFkIndex = deck.findIndex(x => (x?.ScryfallCardFk ?? null) === cardFk);
+      if (byFkIndex >= 0)
+        return byFkIndex;
+    }
+
+    const cardName = (card?.Name ?? '').toLowerCase();
+    if (!cardName)
+      return -1;
+
+    return deck.findIndex(x => ((x?.Name ?? '') as string).toLowerCase() === cardName);
+  }
+
   isLegendaryCreature(card: any): boolean {
     const types = card.Types.toLowerCase().split(',').map(type => type.trim());
     const supertypes = card.SuperTypes.toLowerCase().split(',').map(supertype => supertype.trim());
@@ -659,6 +702,8 @@ export class DeckBuilderComponent extends DetailComponent implements OnInit {
 
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
+        this.syncSingleCommanderInDeck(this.selectedCommander, result.commander);
+        this.syncSingleCommanderInDeck(this.selectedCommander2, result.partner);
         this.SetCardAsCommander(result.commander);
         this.SetCardAsPartner(result.partner);
       }

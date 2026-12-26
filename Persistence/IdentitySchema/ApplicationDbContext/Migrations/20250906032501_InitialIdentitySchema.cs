@@ -76,8 +76,7 @@ namespace MtgCustomDecksBuilder.Server.Schema.ApplicationDbContext.Migrations
             migrationBuilder.AlterColumn<string>(
                 name: "Name",
                 table: "AspNetUserTokens",
-                type: "nvarchar(128)",
-                maxLength: 128,
+                type: "nvarchar(450)",
                 nullable: false,
                 oldClrType: typeof(string),
                 oldType: "nvarchar(128)",
@@ -86,8 +85,7 @@ namespace MtgCustomDecksBuilder.Server.Schema.ApplicationDbContext.Migrations
             migrationBuilder.AlterColumn<string>(
                 name: "LoginProvider",
                 table: "AspNetUserTokens",
-                type: "nvarchar(128)",
-                maxLength: 128,
+                type: "nvarchar(450)",
                 nullable: false,
                 oldClrType: typeof(string),
                 oldType: "nvarchar(128)",
@@ -96,8 +94,7 @@ namespace MtgCustomDecksBuilder.Server.Schema.ApplicationDbContext.Migrations
             migrationBuilder.AlterColumn<string>(
                 name: "ProviderKey",
                 table: "AspNetUserLogins",
-                type: "nvarchar(128)",
-                maxLength: 128,
+                type: "nvarchar(450)",
                 nullable: false,
                 oldClrType: typeof(string),
                 oldType: "nvarchar(128)",
@@ -106,8 +103,7 @@ namespace MtgCustomDecksBuilder.Server.Schema.ApplicationDbContext.Migrations
             migrationBuilder.AlterColumn<string>(
                 name: "LoginProvider",
                 table: "AspNetUserLogins",
-                type: "nvarchar(128)",
-                maxLength: 128,
+                type: "nvarchar(450)",
                 nullable: false,
                 oldClrType: typeof(string),
                 oldType: "nvarchar(128)",
