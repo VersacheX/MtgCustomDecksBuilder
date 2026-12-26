@@ -17,7 +17,9 @@ namespace MtgCustomDecksBuilder.Server.Schema.ApplicationDbContext
             //    .AddJsonFile("appsettings.json", optional: false)
             //    .Build();
 
-            var connectionString = "Data Source=DESKTOP-3K6IPDC;Initial Catalog=MtgDeckBuilderIdentityContext;Integrated Security=True;Trust Server Certificate=True";// config.GetConnectionString("MtgDeckBuilderIdentity");
+            var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__MtgDeckBuilderIdentity");
+            if (string.IsNullOrWhiteSpace(connectionString))
+                throw new InvalidOperationException("Set ConnectionStrings__MtgDeckBuilderIdentity before running EF tooling.");
 
             var optionsBuilder = new DbContextOptionsBuilder<MtgDeckBuilderIdentityContext>();
             optionsBuilder.UseSqlServer(connectionString);
