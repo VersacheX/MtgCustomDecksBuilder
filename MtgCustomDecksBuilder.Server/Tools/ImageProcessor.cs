@@ -1,6 +1,4 @@
 ﻿using Microsoft.Extensions.Caching.Memory;
-using Persistence.Schema;
-using System.Text.RegularExpressions;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Processing;
 using SixLabors.ImageSharp.PixelFormats;
@@ -34,17 +32,16 @@ namespace MtgCustomDecksBuilder.Server.Tools
             foreach (var card in mtgCards)
             {
                 string imageUrl = card.ImageUrl;
-                if (!string.IsNullOrEmpty(imageUrl) && !string.IsNullOrEmpty(ExtractMultiverseId(imageUrl)))
+                string cardIdentifier = card.MtgCardId
+                    ?? card.ScryfallCardFk?.ToString()
+                    ?? card.MultiverseId
+                    ?? string.Empty;
+
+                if (!string.IsNullOrEmpty(imageUrl) && !string.IsNullOrEmpty(cardIdentifier))
                 {
-                    await ProcessAndSaveImageAsync(imageUrl, ExtractMultiverseId(imageUrl).ToString());
+                    await ProcessAndSaveImageAsync(imageUrl, cardIdentifier);
                 }
             }
-        }
-
-        public string ExtractMultiverseId(string imageUrl)
-        {
-            var match = Regex.Match(imageUrl, @"multiverseid=(\d+)");
-            return match.Success ? match.Groups[1].Value : string.Empty;
         }
 
         private async Task ProcessAndSaveImageAsync(string imageUrl, string cardId)

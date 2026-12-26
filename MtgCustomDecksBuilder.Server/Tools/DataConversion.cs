@@ -17,7 +17,7 @@ namespace MtgCustomDecksBuilder.Server.Tools
                 foreach (DataColumn col in dt.Columns)
                 {
                     if(!col.ColumnName.ToLower().Contains("pwd") && !col.ColumnName.ToLower().Contains("password"))
-                    row.Add(col.ColumnName, dr[col]);
+                    row.Add(col.ColumnName, dr.IsNull(col) ? null : dr[col]);
                 }
                 rows.Add(row);
             }
@@ -35,7 +35,7 @@ namespace MtgCustomDecksBuilder.Server.Tools
 
                 foreach (DataColumn col in dt.Columns)
                 {
-                    row.Add(col.ColumnName, dr[col]);
+                    row.Add(col.ColumnName, dr.IsNull(col) ? null : dr[col]);
                 }
             }
 

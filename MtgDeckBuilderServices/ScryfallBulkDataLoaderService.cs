@@ -1,5 +1,6 @@
 ﻿using BObj.Scryfall;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 //using Newtonsoft.Json;
@@ -19,24 +20,28 @@ namespace MtgDeckBuilderServices
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly MtgCustomDecksBuilderContext _masterContext;
         private readonly IServiceScopeFactory _scopeFactory;
+        private readonly string _bulkDataFilePath;
 
-        public ScryfallBulkDataLoaderService(/*IMemoryCache cache,*/ IHttpClientFactory httpClientFactory, MtgCustomDecksBuilderContext masterContext, IServiceScopeFactory scopeFactory)
+        public ScryfallBulkDataLoaderService(/*IMemoryCache cache,*/ IHttpClientFactory httpClientFactory, MtgCustomDecksBuilderContext masterContext, IServiceScopeFactory scopeFactory, IConfiguration configuration)
         {
             //_cache = cache;
             _httpClientFactory = httpClientFactory;
             _masterContext = masterContext;
             _scopeFactory = scopeFactory;
+
+            var dataDirectory = ResolveDataDirectory(configuration);
+            Directory.CreateDirectory(dataDirectory);
+            _bulkDataFilePath = Path.Combine(dataDirectory, "currentScryfallCardBulk.json");
         }
 
         //internal class BulkState { public DateTime NextRun { get; set; } public int Index { get; set; } }
         public async Task<int> LoadBulkDataAsync(int startIndex, bool downloadFresh, CancellationToken cancellationToken)
         {
-            string bulkDataFile = "currentScryfallCardBulk.json";
             int batchSize = 500;
             int currentIndex = 0;
 
             // Download fresh data if requested
-            if (downloadFresh || !File.Exists(bulkDataFile))
+            if (downloadFresh || !File.Exists(_bulkDataFilePath))
             {
                 string bulkDataUrl = "https://api.scryfall.com/bulk-data";
                 using (HttpClient client = _httpClientFactory.CreateClient())
@@ -71,7 +76,7 @@ namespace MtgDeckBuilderServices
 
                         using var decompressed = await GetDecompressedCardResponseStreamAsync(bulkDataResponse.Content);
                         using var reader = new StreamReader(decompressed);
-                        using var writer = new StreamWriter(bulkDataFile, false, Encoding.UTF8);
+                        using var writer = new StreamWriter(_bulkDataFilePath, false, Encoding.UTF8);
                         char[] buffer = new char[81920];
                         int read;
                         while ((read = await reader.ReadAsync(buffer, 0, buffer.Length)) > 0)
@@ -91,7 +96,7 @@ namespace MtgDeckBuilderServices
             }
 
             // Streaming and batch processing using System.Text.Json
-            using var fileStream = File.OpenRead(bulkDataFile);
+            using var fileStream = File.OpenRead(_bulkDataFilePath);
             var batch = new List<ScryfallCardDto>(batchSize);
             int lastCommittedIndex = startIndex;
 
@@ -156,6 +161,18 @@ namespace MtgDeckBuilderServices
 
             // Return the last processed index so the coordinator can persist it
             return currentIndex;
+        }
+
+        private static string ResolveDataDirectory(IConfiguration configuration)
+        {
+            var configuredPath = configuration["ScryfallData:Directory"];
+            if (!string.IsNullOrWhiteSpace(configuredPath))
+                return configuredPath;
+
+            return Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                "MtgCustomDecksBuilder",
+                "ScryfallCrawlService");
         }
 
         //public async Task<int> LoadBulkDataAsync_old(int startIndex, bool downloadFresh, CancellationToken cancellationToken)

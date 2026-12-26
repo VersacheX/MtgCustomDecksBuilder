@@ -1,18 +1,23 @@
 using MtgDeckBuilderServices;
 using ScryfallCrawlService;
 using System.Text.Json;
+using Microsoft.Extensions.Configuration;
 
 public class ScryfallCoordinatorWorker : BackgroundService
 {
-    private const string StateFile = "ScryfallCrawlState.json";
+    private const string StateFileName = "ScryfallCrawlState.json";
     private readonly IServiceProvider _services;
     private readonly ILogger<ScryfallCoordinatorWorker> _logger;
+    private readonly string _stateFilePath;
     private readonly TimeSpan _interval = TimeSpan.FromDays(7);
 
-    public ScryfallCoordinatorWorker(IServiceProvider services, ILogger<ScryfallCoordinatorWorker> logger)
+    public ScryfallCoordinatorWorker(IServiceProvider services, ILogger<ScryfallCoordinatorWorker> logger, IConfiguration configuration)
     {
         _services = services;
         _logger = logger;
+        string dataDirectory = ResolveDataDirectory(configuration);
+        Directory.CreateDirectory(dataDirectory);
+        _stateFilePath = Path.Combine(dataDirectory, StateFileName);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -95,7 +100,7 @@ public class ScryfallCoordinatorWorker : BackgroundService
 
     private async Task<StateModel> LoadStateAsync()
     {
-        if (!File.Exists(StateFile))
+        if (!File.Exists(_stateFilePath))
         {
             // Default state: start with SetDownload, index 0, run now
             return new StateModel
@@ -108,7 +113,7 @@ public class ScryfallCoordinatorWorker : BackgroundService
 
         try
         {
-            using var stream = File.OpenRead(StateFile);
+            using var stream = File.OpenRead(_stateFilePath);
             var state = await JsonSerializer.DeserializeAsync<StateModel>(stream);
             if (state == null)
                 throw new InvalidOperationException("State file is empty or invalid.");
@@ -133,7 +138,7 @@ public class ScryfallCoordinatorWorker : BackgroundService
     {
         try
         {
-            using var stream = File.Create(StateFile);
+            using var stream = File.Create(_stateFilePath);
             await JsonSerializer.SerializeAsync(stream, state, _jsonOptions);
         }
         catch (Exception ex)
@@ -149,5 +154,18 @@ public class ScryfallCoordinatorWorker : BackgroundService
         public Step CurrentStep { get; set; }
         public int BulkIndex { get; set; }
     }
+
+    private static string ResolveDataDirectory(IConfiguration configuration)
+    {
+        var configuredPath = configuration["ScryfallData:Directory"];
+        if (!string.IsNullOrWhiteSpace(configuredPath))
+            return configuredPath;
+
+        return Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            "MtgCustomDecksBuilder",
+            "ScryfallCrawlService");
+    }
+
     private enum Step { SetDownload, BulkDownload }
 }

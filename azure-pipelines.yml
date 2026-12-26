@@ -63,6 +63,10 @@ steps:
     configuration: '$(buildConfigurationRelease)'
 
 - script: |
+    dotnet publish MtgCustomDecksBuilder.Server/MtgCustomDecksBuilder.Server.csproj -c $(buildConfigurationStaging) -o $(Build.ArtifactStagingDirectory)/docker-server-staging
+  displayName: 'Publish .NET Server for Docker (Staging)'
+
+- script: |
     dotnet publish MtgCustomDecksBuilder.Server/MtgCustomDecksBuilder.Server.csproj -c $(buildConfigurationRelease) -o $(Build.ArtifactStagingDirectory)/docker-server-production
   displayName: 'Publish .NET Server for Docker (Production)'
 
@@ -164,13 +168,6 @@ steps:
     pathToPublish: '$(Build.ArtifactStagingDirectory)/docker-client-production'
     artifactName: 'docker-client-production'
     publishLocation: 'Container'
-
-- task: ExtractFiles@1
-  displayName: 'Extract .NET Server Artifact (Staging)'
-  inputs:
-    archiveFilePatterns: '$(build.artifactStagingDirectory)/WebApp.Staging.zip'
-    destinationFolder: '$(Build.ArtifactStagingDirectory)/docker-server-staging'
-    cleanDestinationFolder: true
 
 - task: CopyFiles@2
   displayName: 'Add Dockerfile to Server Context (Staging)'
