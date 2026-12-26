@@ -48,11 +48,7 @@ builder.Services.AddIdentityApiEndpoints<MyUser>(options =>
     .AddEntityFrameworkStores<MtgDeckBuilderIdentityContext>();
 
 
-builder.Services.AddAuthentication(option =>
-{
-    option.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-    option.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-})
+builder.Services.AddAuthentication()
     .AddJwtBearer(options =>
     {
         var key = builder.Configuration["Jwt:Key"];
