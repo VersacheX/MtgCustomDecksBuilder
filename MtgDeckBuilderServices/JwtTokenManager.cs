@@ -85,8 +85,13 @@ namespace MtgDeckBuilderServices
         private string GetCurrentAsync()
         {
             string authorizationHeader = _httpContextAccessor.HttpContext.Request.Cookies["mtgdb_auth_cookie"];
+            if (!string.IsNullOrWhiteSpace(authorizationHeader))
+                return authorizationHeader;
 
-            return authorizationHeader;
+            var bearerHeader = _httpContextAccessor.HttpContext.Request.Headers["Authorization"].ToString();
+            return bearerHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+                ? bearerHeader.Substring(7).Trim()
+                : null;
         }
 
         private static string GetKey(string token)
