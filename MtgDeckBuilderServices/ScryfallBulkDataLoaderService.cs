@@ -102,38 +102,64 @@ namespace MtgDeckBuilderServices
 
             try
             {
-                using var reader = new StreamReader(fileStream, Encoding.UTF8);
-                string? line;
-                while ((line = await reader.ReadLineAsync()) != null)
+                bool isJsonArray = await IsJsonArrayAsync(fileStream, cancellationToken);
+                fileStream.Position = 0;
+
+                if (isJsonArray)
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
-
-                    // If the file is a JSON array, skip the opening/closing brackets and commas
-                    line = line.Trim();
-                    if (line == "[" || line == "]" || line == ",") continue;
-                    if (line.EndsWith(",")) line = line.Substring(0, line.Length - 1);
-
-                    currentIndex++;
-                    if (currentIndex <= startIndex)
-                        continue;
-
-                    try
+                    await foreach (var card in JsonSerializer.DeserializeAsyncEnumerable<ScryfallCardDto>(fileStream, _deserializeOptions, cancellationToken))
                     {
-                        var card = JsonSerializer.Deserialize<ScryfallCardDto>(line, _deserializeOptions);
+                        currentIndex++;
+                        if (currentIndex <= startIndex)
+                            continue;
+
                         if (card?.Id != null)
                             batch.Add(card);
-                    }
-                    catch (Exception ex)
-                    {
-                        // Optionally log or handle malformed lines
-                    }
 
-                    if (batch.Count == batchSize)
+                        if (batch.Count == batchSize)
+                        {
+                            ApplyChangesToBatch(batch);
+                            _masterContext.SaveChanges();
+                            _masterContext.ChangeTracker.Clear();
+                            batch.Clear();
+                            lastCommittedIndex = currentIndex;
+                        }
+                    }
+                }
+                else
+                {
+                    using var reader = new StreamReader(fileStream, Encoding.UTF8);
+                    string? line;
+                    while ((line = await reader.ReadLineAsync()) != null)
                     {
-                        ApplyChangesToBatch(batch);
-                        _masterContext.SaveChanges();
-                        _masterContext.ChangeTracker.Clear();
-                        batch.Clear();
+                        cancellationToken.ThrowIfCancellationRequested();
+
+                        line = line.Trim();
+                        if (string.IsNullOrWhiteSpace(line))
+                            continue;
+
+                        currentIndex++;
+                        if (currentIndex <= startIndex)
+                            continue;
+
+                        try
+                        {
+                            var card = JsonSerializer.Deserialize<ScryfallCardDto>(line, _deserializeOptions);
+                            if (card?.Id != null)
+                                batch.Add(card);
+                        }
+                        catch
+                        {
+                        }
+
+                        if (batch.Count == batchSize)
+                        {
+                            ApplyChangesToBatch(batch);
+                            _masterContext.SaveChanges();
+                            _masterContext.ChangeTracker.Clear();
+                            batch.Clear();
+                            lastCommittedIndex = currentIndex;
+                        }
                     }
                 }
 
@@ -161,6 +187,30 @@ namespace MtgDeckBuilderServices
 
             // Return the last processed index so the coordinator can persist it
             return currentIndex;
+        }
+
+        private static async Task<bool> IsJsonArrayAsync(Stream stream, CancellationToken cancellationToken)
+        {
+            if (!stream.CanSeek)
+                return false;
+
+            long originalPosition = stream.Position;
+            try
+            {
+                byte[] buffer = new byte[1];
+                while (await stream.ReadAsync(buffer, 0, 1, cancellationToken) > 0)
+                {
+                    char c = (char)buffer[0];
+                    if (!char.IsWhiteSpace(c))
+                        return c == '[';
+                }
+
+                return false;
+            }
+            finally
+            {
+                stream.Position = originalPosition;
+            }
         }
 
         private static string ResolveDataDirectory(IConfiguration configuration)
