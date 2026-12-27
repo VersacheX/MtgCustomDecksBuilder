@@ -1,48 +1,56 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.IdentityModel.Tokens;
-using System.Net;
-using System.Text;
 using MtgCustomDecksBuilder.Server.Schema.ApplicationDbContext;
-using MtgCustomDecksBuilder.Server.Services;
-using Persistence.Schema;
-using System.Text.Json.Serialization;
+using MtgDeckBuilderServices;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
-using Microsoft.Extensions.Caching.Memory;
-using MtgCustomDecksBuilder.Server.Tools;
-using MtgDeckBuilderServices;
+
+
+//using Newtonsoft.Json;
+//using Newtonsoft.Json.Serialization;
+using Persistence.Schema;
+using System.Net;
+using System.Text;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
+
 builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient();
-builder.Services.AddScoped<BulkDataLoaderService>();
-//builder.Services.AddTransient<ScryfallService>();
-builder.Services.AddTransient<ImageProcessor>();
+//builder.Services.AddTransient<ImageProcessor>();
+builder.Services.AddScoped<ScryfallBulkDataLoaderService>();
+builder.Services.AddScoped<MtgCardCacheService>();
+builder.Services.AddScoped<EdhrecApiService>();
+builder.Services.AddScoped<SpellBookApiService>();
+builder.Services.AddScoped<IMtgApiAuthorizationService, MtgApiAuthorizationService>();
 
 var allowSpecificOrigins = "_allowClientOrigin";
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy(name: allowSpecificOrigins,
         policy =>
         {
             //policy.AllowAnyOrigin();
-            policy.WithOrigins("https://localhost:4200");
-            policy.AllowAnyHeader();
-            policy.AllowAnyMethod();
+            policy.WithOrigins(allowedOrigins)
+                .AllowAnyHeader()
+                .AllowAnyMethod()
+                .AllowCredentials();
         });
 });
 
-// Add authentication dbcontext, defaultidentity and authentication services
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseInMemoryDatabase(connectionString));
+// Add services to the container.
+//var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+builder.Services.AddDbContext<MtgDeckBuilderIdentityContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("MtgDeckBuilderIdentity")));
 
-builder.Services.AddDefaultIdentity<IdentityUser>(options =>
+builder.Services.AddDefaultIdentity<MyUser>(options =>
                 options.SignIn.RequireConfirmedAccount = true)
-    .AddEntityFrameworkStores<ApplicationDbContext>();
+    .AddEntityFrameworkStores<MtgDeckBuilderIdentityContext>();
 
 builder.Services.Configure<IdentityOptions>(options =>
 {
@@ -78,7 +86,7 @@ builder.Services.AddAuthentication(option =>
         {
             OnMessageReceived = context =>
             {
-                var token = context.Request.Cookies["ash_auth_cookie"];
+                var token = context.Request.Cookies["mtgdb_auth_cookie"];
                 context.Token = token;
                 return Task.CompletedTask;
             }
@@ -138,48 +146,18 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
 #endif
 
-    options.LoginPath = "/Login";
+    options.LoginPath = "/Login"; //TODO: change this to a controller action
     options.AccessDeniedPath = "/AccessDenied";
     options.SlidingExpiration = true;
 });
 
 var app = builder.Build();
 
-
-// Load bulk data into cache in a scoped service -- do not w3ait     --- scryfall data
-//using (var scope = app.Services.CreateScope())
-//{
-//    var dumpService = scope.ServiceProvider.GetRequiredService<ScryfallService>();
-//    await dumpService.GetDumpAsync();
-//}
-
-// Load bulk data into cache in a scoped service -- do not w3ait     --- scryfall data
-//Task.Run(async () =>
-//{
-//    using (var scope = app.Services.CreateScope())
-//    {
-//        var bulkDataLoader = scope.ServiceProvider.GetRequiredService<BulkDataLoaderService>();
-//        await bulkDataLoader.LoadBulkDataAsync();
-//    }
-//});
-
-// Load card data from db for faster control response in things like lookup dropdowns
+////////////////////////////////////////////////////////////////////////////// CACHING SECTION .... needs to be a dependency service. will later need to be rerun after an api call from the scryfall syncing background worker on completion
 using (var scope = app.Services.CreateScope())
 {
-    var masterContext = scope.ServiceProvider.GetRequiredService<MtgCustomDecksBuilderContext>();
-    var cache = scope.ServiceProvider.GetRequiredService<IMemoryCache>();
-
-    var mtgCards = masterContext.MtgCards
-        .Include(c => c.MtgCardLegalities)
-        .Include(c => c.MtgCardSets)
-            .ThenInclude(cardSet => cardSet.MtgSetFkNavigation)
-        .ToList();
-
-    cache.Set("MtgCardsCache", mtgCards);
-
-    var imageProcessor = scope.ServiceProvider.GetRequiredService<ImageProcessor>();
-    //START THIS WITH CORRECT DIMENSIONS
-    //imageProcessor.ProcessImages();
+    var cacheService = scope.ServiceProvider.GetRequiredService<MtgCardCacheService>();
+    cacheService.LoadCaches();
 }
 
 app.MapIdentityApi<MyUser>();
@@ -211,5 +189,6 @@ app.UseMiddleware<TokenManagerMiddleware>();
 app.MapControllers();
 
 app.MapFallbackToFile("/index.html");
+app.MapGet("/api/health", () => Results.Ok("Healthy"));
 
 app.Run();

@@ -56,11 +56,4 @@ export class CardSearchDropdownComponent implements OnInit {
     this.searchControl.setValue('');  // Clear the input
     this.cards = [];  // Clear the list
   }
-
-  //adjustListWidth() {
-  //  if (this.cardList && this.cardList.nativeElement) {
-  //    const longestName = this.cards.reduce((max, card) => card.Name.length > max.length ? card.Name : max, '');
-  //    this.cardList.nativeElement.style.width = `${longestName.length}ch`;
-  //  }
-  //}
 }

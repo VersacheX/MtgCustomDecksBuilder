@@ -16,7 +16,7 @@
     "importHelpers": true,
     "target": "ES2022",
 
-    "typeRoots": [ "../node_modules/@types" ], //added
+    "typeRoots": [ "./node_modules/@types" ], //added
 
     "lib": [
       "ES2022",

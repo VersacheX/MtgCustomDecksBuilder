@@ -19,6 +19,7 @@ export class SearchCardsComponent extends ListComponent implements OnInit {
   public fromSetData: any[];
   public toSetData: any[];
   public setTypes: any[];
+  public languages: string[];
 
   public searchCriteria: any = {  };
   public typeOrder = [
@@ -56,6 +57,7 @@ export class SearchCardsComponent extends ListComponent implements OnInit {
   override LoadControlsData() {
     this.GetSetData();
     this.GetSetTypeData();
+    this.GetLanguages();
   }
 
   GetSetTypeData() {
@@ -63,6 +65,13 @@ export class SearchCardsComponent extends ListComponent implements OnInit {
       this.setTypes = result.sort((a: any, b: any) => {
         return new Date(a.Name) > new Date(b.Name) ? 1 : -1;
       });
+
+    }, error => console.error(error));
+  }
+
+  GetLanguages() {
+    this.http.get<any[]>(this.baseUrl + 'mtgcard/GetLanguages').subscribe(result => {
+      this.languages = result;
 
     }, error => console.error(error));
   }
@@ -171,5 +180,16 @@ export class SearchCardsComponent extends ListComponent implements OnInit {
     });
 
     return orderedGroups;
+  }
+
+  getCardImageUrl(card: any): string {
+    if (card.ImageUrl) {
+      return card.ImageUrl;
+    }
+    console.log(card)
+    if (Array.isArray(card.ScryfallCardFaces) && card.ScryfallCardFaces.length > 0) {
+      return card.ScryfallCardFaces[0]?.Image_Uris?.Normal || '';
+    }
+    return '';
   }
 }

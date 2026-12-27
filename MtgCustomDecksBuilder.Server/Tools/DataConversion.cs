@@ -1,5 +1,7 @@
-﻿using Newtonsoft.Json;
+﻿//using Newtonsoft.Json;
 using System.Data;
+using System.Text;
+using System.Text.Json;
 
 namespace MtgCustomDecksBuilder.Server.Tools
 {
@@ -15,12 +17,12 @@ namespace MtgCustomDecksBuilder.Server.Tools
                 foreach (DataColumn col in dt.Columns)
                 {
                     if(!col.ColumnName.ToLower().Contains("pwd") && !col.ColumnName.ToLower().Contains("password"))
-                    row.Add(col.ColumnName, dr[col]);
+                    row.Add(col.ColumnName, dr.IsNull(col) ? null : dr[col]);
                 }
                 rows.Add(row);
             }
 
-            return JsonConvert.SerializeObject(rows);
+            return JsonSerializer.Serialize(rows);
         }
 
         public static string SerializeJsonObjectFromDataTable(DataTable dt)
@@ -33,11 +35,11 @@ namespace MtgCustomDecksBuilder.Server.Tools
 
                 foreach (DataColumn col in dt.Columns)
                 {
-                    row.Add(col.ColumnName, dr[col]);
+                    row.Add(col.ColumnName, dr.IsNull(col) ? null : dr[col]);
                 }
             }
 
-            return JsonConvert.SerializeObject(row);
+            return JsonSerializer.Serialize(row);            
         }
     }
 }

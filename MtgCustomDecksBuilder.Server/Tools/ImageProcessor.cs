@@ -1,48 +1,47 @@
 ﻿using Microsoft.Extensions.Caching.Memory;
-using Persistence.Schema;
-using System.Drawing;
-using System.Text.RegularExpressions;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Processing;
+using SixLabors.ImageSharp.PixelFormats;
+using SixLabors.ImageSharp.Formats.Png;
+using BObj.Dto;
 
 namespace MtgCustomDecksBuilder.Server.Tools
 {
     public class ImageProcessor
     {
         private readonly IMemoryCache _cache;
+        private readonly IHttpClientFactory _httpClientFactory;
 
-        public ImageProcessor(IMemoryCache cache)
+        public ImageProcessor(IMemoryCache cache, IHttpClientFactory httpClientFactory)
         {
             _cache = cache;
+            _httpClientFactory = httpClientFactory;
         }
 
         public void ProcessImages()
         {
-            var mtgCards = _cache.Get<List<MtgCard>>("MtgCardsCache");
+            var mtgCards = _cache.Get<List<MtgCardDto>>("MtgCardDtosCache");
             if (mtgCards != null)
             {
                 Task.Run(() => ProcessImagesAsync(mtgCards));
             }
         }
 
-        public async Task ProcessImagesAsync(List<MtgCard> mtgCards)
+        public async Task ProcessImagesAsync(List<MtgCardDto> mtgCards)
         {
             foreach (var card in mtgCards)
             {
                 string imageUrl = card.ImageUrl;
-                if (!string.IsNullOrEmpty(imageUrl) && !string.IsNullOrEmpty(ExtractMultiverseId(imageUrl)))
-                {
-                    await ProcessAndSaveImageAsync(imageUrl, ExtractMultiverseId(imageUrl).ToString());
-                }
-                else
-                {
+                string cardIdentifier = card.MtgCardId
+                    ?? card.ScryfallCardFk?.ToString()
+                    ?? card.MultiverseId
+                    ?? string.Empty;
 
+                if (!string.IsNullOrEmpty(imageUrl) && !string.IsNullOrEmpty(cardIdentifier))
+                {
+                    await ProcessAndSaveImageAsync(imageUrl, cardIdentifier);
                 }
             }
-        }
-
-        public string ExtractMultiverseId(string imageUrl)
-        {
-            var match = Regex.Match(imageUrl, @"multiverseid=(\d+)");
-            return match.Success ? match.Groups[1].Value : string.Empty;
         }
 
         private async Task ProcessAndSaveImageAsync(string imageUrl, string cardId)
@@ -54,29 +53,25 @@ namespace MtgCustomDecksBuilder.Server.Tools
                 return;
             }
 
-            using (HttpClient client = new HttpClient())
+            using (HttpClient client = _httpClientFactory.CreateClient())
             {
                 byte[] imageBytes = await client.GetByteArrayAsync(imageUrl);
 
-                using (MemoryStream ms = new MemoryStream(imageBytes))
+                using (var ms = new MemoryStream(imageBytes))
+                using (var image = await Image.LoadAsync<Rgba32>(ms))
                 {
-                    Image originalImage = Image.FromStream(ms);
-                    Image resizedImage = new Bitmap(originalImage, new Size(745, 1040));
+                    image.Mutate(x => x.Resize(745, 1040));
                     int newWidth = 815;
                     int newHeight = 1110;
 
-                    using (Bitmap newImage = new Bitmap(newWidth, newHeight))
+                    using (var outputImage = new Image<Rgba32>(newWidth, newHeight, new Rgba32(0, 0, 0, 255)))
                     {
-                        using (Graphics graphics = Graphics.FromImage(newImage))
-                        {
-                            graphics.Clear(Color.Black); // Change the border color if needed
-                            int x = (newWidth - resizedImage.Width) / 2;
-                            int y = (newHeight - resizedImage.Height) / 2;
-                            graphics.DrawImage(resizedImage, x, y, resizedImage.Width, resizedImage.Height);
-                        }
+                        int x = (newWidth - image.Width) / 2;
+                        int y = (newHeight - image.Height) / 2;
+                        outputImage.Mutate(ctx => ctx.DrawImage(image, new Point(x, y), 1f));
 
                         Directory.CreateDirectory(Path.GetDirectoryName(savePath));
-                        newImage.Save(savePath, System.Drawing.Imaging.ImageFormat.Png);
+                        await outputImage.SaveAsync(savePath, new PngEncoder());
                     }
                 }
             }

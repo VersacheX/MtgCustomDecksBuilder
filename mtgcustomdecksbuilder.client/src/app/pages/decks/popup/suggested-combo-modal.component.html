@@ -5,7 +5,7 @@
       <h6>Combo {{ i + 1 }}</h6>
       <div class="card-row">
         <img *ngFor="let card of combo.Cards"
-             [src]="card.ImageUrl"
+             [src]="getCardImageUrl(card)"
              [alt]="card.Name"
              cardImageHoverPopup [attr.data-card]="card | json"
              class="card-image"

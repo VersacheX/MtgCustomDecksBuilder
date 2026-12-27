@@ -1,19 +1,12 @@
-﻿using Bobj;
-using BObj.Dto;
-using BObj.External;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using MtgDeckBuilderServices;
 using Persistence.Schema;
-using System.Net.Http;
-using System.Net.Http.Headers;
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
 
 namespace God
 {
@@ -49,11 +42,24 @@ namespace God
             var memoryCache = scope.ServiceProvider.GetRequiredService<IMemoryCache>();
             #endregion
 
+            int startIndex = 0;
+            bool downloadFresh = false;
+            if (args.Length > 0)
+            {
+                int.TryParse(args[0], out startIndex);
+            }
+            if (args.Length > 1)
+            {
+                bool.TryParse(args[1], out downloadFresh);
+            }
+
+            using var cts = new CancellationTokenSource();
+
             // Instantiate the loader and run it
             try
             {
-                var loader = new BulkDataLoaderService(httpClientFactory, dbContext);
-                await loader.LoadBulkDataAsync();
+                var loader = scope.ServiceProvider.GetRequiredService<ScryfallBulkDataLoaderService>();
+                await loader.LoadBulkDataAsync(startIndex, downloadFresh, cts.Token);
             }
             catch (Exception ex)
             {
@@ -88,7 +94,6 @@ namespace God
             return BitConverter.ToString(hashBytes).Replace("-", "").ToLowerInvariant();
         }
 
-
         static IHostBuilder CreateHostBuilder(string[] args) =>
             Host.CreateDefaultBuilder(args)
                 .ConfigureServices((context, services) =>
@@ -115,7 +120,7 @@ namespace God
                     services.AddMemoryCache();
 
                     // Register your BulkDataLoaderService for later DI use
-                    services.AddTransient<BulkDataLoaderService>();
+                    services.AddTransient<ScryfallBulkDataLoaderService>();
                 });
 
     }

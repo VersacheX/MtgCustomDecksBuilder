@@ -1,6 +1,6 @@
 ﻿using System.Text.Json.Serialization;
 
-namespace BObj.External
+namespace BObj.Spellbook
 {
     public class Included
     {

@@ -11,6 +11,7 @@ namespace BObj.Dto
         public string? ImageUrl { get; set; }
         public string? Flavor { get; set; }
         public string? Artist { get; set; }
+        public string? SetSymbolUri { get; set; }
         public string? Border { get; set; }
         public decimal? Cmc { get; set; }
         public string? ColorIdentity { get; set; }
@@ -46,96 +47,256 @@ namespace BObj.Dto
         public string? Watermark { get; set; }
         public ICollection<MtgCardLegalityDto>? MtgCardLegalities { get; set; }
         public ICollection<MtgCardSetDto>? MtgCardSets { get; set; }
+        public ICollection<ScryfallCardFaceDto>? ScryfallCardFaces { get; set; }
 
         public string? EdhrecIncludeStats { get; set; }
+        public double SynergyPercent { get; set; } = 0.0;
         public decimal? TcgPlayerMarketValue { get; set; }
 
         public string? MtgCardId { get; set; }
+        public int? ScryfallCardFk { get; set; }
+        public string? OracleID { get; set; }
+        public string? Lang { get; set; }
+        public string[]? Keywords { get; set; }
 
-        public static MtgCardDto FromEntity(MtgCard card, IMemoryCache cache)
+        //public static MtgCardDto FromEntity(MtgCard card, IMemoryCache cache)
+        //{
+        //    return new MtgCardDto
+        //    {
+        //        Id = card.MtgCardPk,
+        //        Name = card.Name,
+        //        ImageUrl = card.ImageUrl,
+        //        Flavor = card.Flavor,
+        //        Artist = card.Artist,
+        //        Border = card.Border,
+        //        Cmc = card.Cmc,
+        //        ColorIdentity = card.ColorIdentity,
+        //        Colors = card.Colors,
+        //        Hand = card.Hand,
+        //        IsMultiColor = card.IsMultiColor,
+        //        IsColorless = card.IsColorless,
+        //        Layout = card.Layout,
+        //        Life = card.Life,
+        //        Loyalty = card.Loyalty,
+        //        ManaCost = card.ManaCost,
+        //        MultiverseId = card.MultiverseId,
+        //        Names = card.Names,
+        //        Number = card.Number,
+        //        OriginalText = card.OriginalText,
+        //        OriginalType = card.OriginalType,
+        //        Power = card.Power,
+        //        Printings = card.Printings,
+        //        Rarity = card.Rarity,
+        //        ReleaseDate = card.ReleaseDate,
+        //        Reserved = card.Reserved,
+        //        Set = card.Set,
+        //        SetName = card.SetName,
+        //        Source = card.Source,
+        //        Starter = card.Starter,
+        //        SubTypes = card.SubTypes,
+        //        SuperTypes = card.SuperTypes,
+        //        Text = card.Text,
+        //        Timeshifted = card.Timeshifted,
+        //        Toughness = card.Toughness,
+        //        Type = card.Type,
+        //        Types = card.Types,
+        //        Watermark = card.Watermark,
+        //        MtgCardId = card.Id,
+        //        TcgPlayerMarketValue = SetTcgPlayerMarketValue(card, cache),
+        //        MtgCardLegalities = card.MtgCardLegalities.Select(legality => new MtgCardLegalityDto
+        //        {
+        //            Id = legality.MtgCardLegalityPk,
+        //            Format = legality.Format,
+        //            Legality = legality.Legality
+        //        }).ToList(),
+        //        MtgCardSets = card.MtgCardSets.Select(set => new MtgCardSetDto
+        //        {
+        //            Id = set.MtgCardSetPk,
+        //            SetName = set.MtgSetFkNavigation.Name,
+        //            SetType = set.MtgSetFkNavigation.Type,
+        //            MtgSetFk = set.MtgSetFk
+        //        }).ToList()
+        //    };
+        //}
+        
+        //private static decimal? SetTcgPlayerMarketValue(MtgCard card, IMemoryCache cache)
+        //{
+        //    decimal? resVal = null;
+        //    if (cache.TryGetValue("CardData", out List<ScryfallCardDto> cachedScryfallCards))
+        //    {
+        //        ScryfallCardDto[] possibleCards = cachedScryfallCards.Where(x => x.Name.ToLower() == card.Name.ToLower() && x.Set.ToLower() == card.Set.ToLower()).ToArray();
+
+        //        if (possibleCards.Length == 1)
+        //        {
+        //            if (possibleCards[0]?.Prices?.Usd != null)
+        //                resVal = decimal.Parse(possibleCards[0].Prices.Usd);
+        //        }
+        //        else if (possibleCards.Length > 1)
+        //        {
+        //            ScryfallCardDto scryfallCard = possibleCards.Where(x => x.Artist == card.Artist).FirstOrDefault();
+        //            if (scryfallCard?.Prices?.Usd != null)
+        //            {
+        //                resVal = decimal.Parse(scryfallCard.Prices.Usd);
+        //            }
+
+        //        }
+        //    }
+
+        //    return resVal;
+        //}
+
+        public static MtgCardDto FromScryfallEntity(ScryfallCard card, Dictionary<string, List<ScryfallMtgSet>> cardVariants,
+            IReadOnlyDictionary<string, ScryfallMtgSet> setsById)
         {
+            List<ScryfallMtgSet> existSets = !string.IsNullOrWhiteSpace(card.OracleId) && cardVariants.TryGetValue(card.OracleId, out var variants)
+                ? variants
+                : new List<ScryfallMtgSet>();
+
+            setsById.TryGetValue(card.SetId ?? string.Empty, out var cardSet);
+
             return new MtgCardDto
             {
-                Id = card.MtgCardPk,
+                ScryfallCardFk = card.ScryfallCardPk,
                 Name = card.Name,
-                ImageUrl = card.ImageUrl,
-                Flavor = card.Flavor,
+                Lang = card.Lang,
+                ImageUrl = card.ScryfallCardImageUris?.FirstOrDefault()?.Normal,
+                Flavor = card.Frame,
                 Artist = card.Artist,
-                Border = card.Border,
-                Cmc = card.Cmc,
+                SetSymbolUri = cardSet?.IconSvgUri,
+                Border = card.BorderColor,
+                Cmc = card.Cmc != null ? Convert.ToDecimal(card.Cmc) : null, 
                 ColorIdentity = card.ColorIdentity,
                 Colors = card.Colors,
-                Hand = card.Hand,
-                IsMultiColor = card.IsMultiColor,
-                IsColorless = card.IsColorless,
+                Hand = null,
+                IsMultiColor = card.Colors?.IndexOf(",") > 0,
+                IsColorless = string.IsNullOrWhiteSpace( card.Colors),
+                Keywords = card.Keywords?.Split(','),
                 Layout = card.Layout,
-                Life = card.Life,
-                Loyalty = card.Loyalty,
+                Life = null,
+                Loyalty = null,
                 ManaCost = card.ManaCost,
-                MultiverseId = card.MultiverseId,
-                Names = card.Names,
-                Number = card.Number,
-                OriginalText = card.OriginalText,
-                OriginalType = card.OriginalType,
+                MultiverseId = card.MultiverseIds,
+                Names = card.Name,
+                Number = card.CollectorNumber,
+                OriginalText = null,
+                OriginalType = null,
                 Power = card.Power,
-                Printings = card.Printings,
+                Printings = null,
                 Rarity = card.Rarity,
-                ReleaseDate = card.ReleaseDate,
+                ReleaseDate = card.ReleasedAt,
                 Reserved = card.Reserved,
                 Set = card.Set,
                 SetName = card.SetName,
-                Source = card.Source,
-                Starter = card.Starter,
-                SubTypes = card.SubTypes,
-                SuperTypes = card.SuperTypes,
-                Text = card.Text,
-                Timeshifted = card.Timeshifted,
+                Source = null,
+                Starter = null,
+                SubTypes = card.TypeLine?.IndexOf("—") > 0 ? string.Join(",", card.TypeLine.Substring(card.TypeLine.IndexOf("—")+1).Trim().Split(' ')) : null,
+                SuperTypes = GetScryfallCardSuperTypes(card),
+                Text = card.OracleText,
+                Timeshifted = null,
                 Toughness = card.Toughness,
-                Type = card.Type,
-                Types = card.Types,
-                Watermark = card.Watermark,
+                Type = card.TypeLine,
+                Types = GetScryfallCardTypes(card),
+                Watermark = null,
                 MtgCardId = card.Id,
-                TcgPlayerMarketValue = SetTcgPlayerMarketValue(card, cache),
-                MtgCardLegalities = card.MtgCardLegalities.Select(legality => new MtgCardLegalityDto
+                OracleID = card.OracleId,
+                // Legalities
+                MtgCardLegalities = card.ScryfallCardLegalities?
+                                            .SelectMany(MapScryfallLegalities)
+                                            .ToList(),
+                // Sets
+                MtgCardSets = existSets.DistinctBy(set => set.Id).Select(MtgCardSetDto.FromScryfallEntity).ToList(),
+                ScryfallCardFaces = card.ScryfallCardFaces.Select(face => new ScryfallCardFaceDto
                 {
-                    Id = legality.MtgCardLegalityPk,
-                    Format = legality.Format,
-                    Legality = legality.Legality
-                }).ToList(),
-                MtgCardSets = card.MtgCardSets.Select(set => new MtgCardSetDto
-                {
-                    Id = set.MtgCardSetPk,
-                    SetName = set.MtgSetFkNavigation.Name,
-                    SetType = set.MtgSetFkNavigation.Type,
-                    MtgSetFk = set.MtgSetFk
+                    ScryfallCardFacePK = face.ScryfallCardFacePk,
+                    ScryfallCardFK = face.ScryfallCardFk,
+                    Object = face.Object,
+                    Name = face.Name,
+                    Mana_Cost = face.ManaCost,
+                    Type_Line = face.TypeLine,
+                    Oracle_Text = face.OracleText,
+                    Colors = face.Colors?.Split(',').ToArray(),
+                    Color_Indicator = face.ColorIndicator?.Split(',').ToArray(),
+                    Power = face.Power,
+                    Toughness = face.Toughness,
+                    Artist = face.Artist,
+                    Artist_Id = face.ArtistId,
+                    Illustration_Id = face.IllustrationId,
+                    Image_Uris = new ScryfallCardImageUris
+                    {
+                        Small = face.Small,
+                        Normal = face.Normal,
+                        Large = face.Large,
+                        Png = face.Png,
+                        Art_Crop = face.ArtCrop,
+                        Border_Crop = face.BorderCrop
+                    }
                 }).ToList()
             };
         }
-        
-        private static decimal? SetTcgPlayerMarketValue(MtgCard card, IMemoryCache cache)
+
+        private static string GetScryfallCardTypes(ScryfallCard card)
         {
-            decimal? resVal = null;
-            if (cache.TryGetValue("CardData", out List<ScryfallCardDto> cachedScryfallCards))
+            if (string.IsNullOrWhiteSpace(card.TypeLine))
+                return string.Empty;
+
+            // Get the first part before the dash (supertypes + types)
+            string firstPart = card.TypeLine.Contains("—")
+                ? card.TypeLine.Substring(0, card.TypeLine.IndexOf("—")).Trim()
+                : card.TypeLine.Trim();
+
+            // Split into words and remove any that are in MtgCardSuperTypes
+            var typeWords = firstPart.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .Where(word => !MtgCardSuperTypes.Contains(word, StringComparer.OrdinalIgnoreCase))
+                .ToList();
+
+            // Join remaining words as the type
+            return string.Join(",", typeWords);
+        }
+
+        private static string GetScryfallCardSuperTypes(ScryfallCard card)
+        {
+            if (string.IsNullOrWhiteSpace(card.TypeLine))
+                return string.Empty;
+
+            // Get the first part before the dash (supertypes + types)
+            string firstPart = card.TypeLine.Contains("—")
+                ? card.TypeLine.Substring(0, card.TypeLine.IndexOf("—")).Trim()
+                : card.TypeLine.Trim();
+
+            // Split into words and keep only those that are in MtgCardSuperTypes
+            var superTypes = firstPart.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .Where(word => MtgCardSuperTypes.Contains(word, StringComparer.OrdinalIgnoreCase))
+                .ToList();
+
+            return string.Join(",", superTypes);
+        }
+
+        private static List<string> MtgCardSuperTypes = new List<string>
+        {
+            "Basic", "Legendary", "Ongoing", "World", "Snow", "Host", "Conspiracy"
+        };
+
+        public static List<MtgCardLegalityDto> MapScryfallLegalities(ScryfallCardLegality legality)
+        {
+            var legalities = new List<MtgCardLegalityDto>();
+            var properties = typeof(ScryfallCardLegality)
+                .GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
+                .Where(p => p.PropertyType == typeof(string) && p.Name != nameof(ScryfallCardLegality.ScryfallCardLegalitiesPk) && p.Name != nameof(ScryfallCardLegality.ScryfallCardFk));
+
+            foreach (var prop in properties)
             {
-                ScryfallCardDto[] possibleCards = cachedScryfallCards.Where(x => x.Name.ToLower() == card.Name.ToLower() && x.Set.ToLower() == card.Set.ToLower()).ToArray();
-
-                if (possibleCards.Length == 1)
+                var value = prop.GetValue(legality) as string;
+                if (!string.IsNullOrWhiteSpace(value))
                 {
-                    if (possibleCards[0]?.Prices?.Usd != null)
-                        resVal = decimal.Parse(possibleCards[0].Prices.Usd);
-                }
-                else if (possibleCards.Length > 1)
-                {
-                    ScryfallCardDto scryfallCard = possibleCards.Where(x => x.Artist == card.Artist).FirstOrDefault();
-                    if (scryfallCard?.Prices?.Usd != null)
+                    legalities.Add(new MtgCardLegalityDto
                     {
-                        resVal = decimal.Parse(scryfallCard.Prices.Usd);
-                    }
-
+                        Id = legality.ScryfallCardLegalitiesPk,
+                        Format = prop.Name,
+                        Legality = value
+                    });
                 }
             }
-
-            return resVal;
+            return legalities;
         }
     }
 
@@ -152,5 +313,20 @@ namespace BObj.Dto
         public string? SetName { get; set; }
         public string? SetType { get; set; }
         public int? MtgSetFk { get; set; }
+        public string? ScryfallId { get; set; }
+        public string? Code { get; set; }
+        public DateTime? ReleasedAt { get; set; }
+
+        public static MtgCardSetDto FromScryfallEntity(ScryfallMtgSet set)
+        {
+            return new MtgCardSetDto
+            {
+                ScryfallId = set.Id.ToString(),
+                SetName = set.Name,
+                SetType = set.SetType,
+                Code = set.Code,
+                ReleasedAt = set.ReleasedAt
+            };
+        }
     }
 }

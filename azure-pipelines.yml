@@ -62,6 +62,19 @@ steps:
     platform: '$(buildPlatform)'
     configuration: '$(buildConfigurationRelease)'
 
+- script: |
+    dotnet publish MtgCustomDecksBuilder.Server/MtgCustomDecksBuilder.Server.csproj -c $(buildConfigurationStaging) -o $(Build.ArtifactStagingDirectory)/docker-server-staging
+  displayName: 'Publish .NET Server for Docker (Staging)'
+
+- script: |
+    dotnet publish MtgCustomDecksBuilder.Server/MtgCustomDecksBuilder.Server.csproj -c $(buildConfigurationRelease) -o $(Build.ArtifactStagingDirectory)/docker-server-production
+  displayName: 'Publish .NET Server for Docker (Production)'
+
+# - task: VSTest@2
+#   inputs:
+#     platform: '$(buildPlatform)'
+#     configuration: '$(buildConfigurationRelease)'
+
 - task: NodeTool@0
   inputs:
     versionSpec: '18.x'
@@ -74,51 +87,87 @@ steps:
     script: 'npm install'
 
 - script: |
-    npm run build mtgcustomdecksbuilder.client --configuration=staging
+    npm run build:staging
   workingDirectory: 'mtgcustomdecksbuilder.client'
   displayName: 'Build Angular Client (Staging)'
 
+# - script: |
+#     npm run build mtgcustomdecksbuilder.client --configuration=staging
+#   workingDirectory: 'mtgcustomdecksbuilder.client'
+#   displayName: 'Build Angular Client (Staging)'
+
+# - task: CopyFiles@2
+#   displayName: 'Prepare Docker Context for Angular Client (Staging)'
+#   inputs:
+#     SourceFolder: '$(Build.SourcesDirectory)/mtgcustomdecksbuilder.client'
+#     Contents: |
+#       **/Dockerfile
+#       dist/**
+#     TargetFolder: '$(Build.ArtifactStagingDirectory)/docker-client-staging'
 - task: CopyFiles@2
   displayName: 'Prepare Docker Context for Angular Client (Staging)'
+  inputs:
+    SourceFolder: '$(Build.SourcesDirectory)/mtgcustomdecksbuilder.client/dist/mtgcustomdecksbuilder.client/browser'
+    Contents: '**'
+    TargetFolder: '$(Build.SourcesDirectory)/mtgcustomdecksbuilder.client/dist/mtgcustomdecksbuilder.client'
+
+- task: CopyFiles@2
+  displayName: 'Copy Dockerfile into Angular Build Folder'
   inputs:
     SourceFolder: '$(Build.SourcesDirectory)/mtgcustomdecksbuilder.client'
     Contents: |
       **/Dockerfile
+      nginx.conf
       dist/**
     TargetFolder: '$(Build.ArtifactStagingDirectory)/docker-client-staging'
 
 - task: PublishBuildArtifacts@1
+  displayName: 'Publish Angular Artifact (Staging)'
   inputs:
     pathToPublish: '$(Build.ArtifactStagingDirectory)/docker-client-staging'
     artifactName: 'docker-client-staging'
     publishLocation: 'Container'
 
 - script: |
-    npm run build mtgcustomdecksbuilder.client --configuration=production
+    npm run build:production
   workingDirectory: 'mtgcustomdecksbuilder.client'
   displayName: 'Build Angular Client (Production)'
 
+# - script: |
+#     npm run build mtgcustomdecksbuilder.client --configuration=production
+#   workingDirectory: 'mtgcustomdecksbuilder.client'
+#   displayName: 'Build Angular Client (Production)'
+
+# - task: CopyFiles@2
+#   displayName: 'Prepare Docker Context for Angular Client (Production)'
+#   inputs:
+#     SourceFolder: 'mtgcustomdecksbuilder.client'
+#     Contents: |
+#       **/Dockerfile
+#       dist/**
+#     TargetFolder: '$(Build.ArtifactStagingDirectory)/docker-client-production'
+- task: CopyFiles@2
+  displayName: 'Prepare Angular Build for Docker (Production)'
+  inputs:
+    SourceFolder: '$(Build.SourcesDirectory)/mtgcustomdecksbuilder.client/dist/mtgcustomdecksbuilder.client/browser'
+    Contents: '**'
+    TargetFolder: '$(Build.SourcesDirectory)/mtgcustomdecksbuilder.client/dist/mtgcustomdecksbuilder.client'
 - task: CopyFiles@2
   displayName: 'Prepare Docker Context for Angular Client (Production)'
   inputs:
     SourceFolder: 'mtgcustomdecksbuilder.client'
     Contents: |
       **/Dockerfile
+      nginx.conf
       dist/**
     TargetFolder: '$(Build.ArtifactStagingDirectory)/docker-client-production'
 
 - task: PublishBuildArtifacts@1
+  displayName: 'Publish Angular Artifact (Production)'
   inputs:
     pathToPublish: '$(Build.ArtifactStagingDirectory)/docker-client-production'
     artifactName: 'docker-client-production'
     publishLocation: 'Container'
-
-- task: ExtractFiles@1
-  displayName: 'Extract .NET Server Artifact (Staging)'
-  inputs:
-    archiveFilePatterns: '$(build.artifactStagingDirectory)/WebApp.Staging.zip'
-    destinationFolder: '$(Build.ArtifactStagingDirectory)/docker-server-staging'
-    cleanDestinationFolder: true
 
 - task: CopyFiles@2
   displayName: 'Add Dockerfile to Server Context (Staging)'
@@ -128,6 +177,7 @@ steps:
     TargetFolder: '$(Build.ArtifactStagingDirectory)/docker-server-staging'
 
 - task: PublishBuildArtifacts@1
+  displayName: 'Publish Server Artifact (Staging)'
   inputs:
     pathToPublish: '$(Build.ArtifactStagingDirectory)/docker-server-staging'
     artifactName: 'docker-server-staging'
@@ -137,7 +187,7 @@ steps:
   displayName: 'Extract .NET Server Artifact (Production)'
   inputs:
     archiveFilePatterns: '$(build.artifactStagingDirectory)/WebApp.Production.zip'
-    destinationFolder: '$(Build.ArtifactStagingDirectory)/docker-server-production'
+    destinationFolder: '$(Build.ArtifactStagingDirectory)/webdeploy-server-production'
     cleanDestinationFolder: true
 
 - task: CopyFiles@2
@@ -148,6 +198,7 @@ steps:
     TargetFolder: '$(Build.ArtifactStagingDirectory)/docker-server-production'
 
 - task: PublishBuildArtifacts@1
+  displayName: 'Publish Server Artifact (Production)'
   inputs:
     pathToPublish: '$(Build.ArtifactStagingDirectory)/docker-server-production'
     artifactName: 'docker-server-production'

@@ -1,0 +1,37 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>dotnet-ScryfallCrawlService-632b07ca-7dfe-48e5-aa20-efb1cfb57bf6</UserSecretsId>
+    <OutputType>Exe</OutputType>
+    <Configurations>Debug;Release;Stg</Configurations>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <UseWindowsService>true</UseWindowsService>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Remove="currentScryfallCardBulk.json" />
+    <Content Remove="currentScryfallCardBulk.state.json" />
+    <Content Remove="ScryfallCrawlState.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Remove="next_run.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="9.0.8" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="9.0.8" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="9.0.8" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Classes\BObj.csproj" />
+    <ProjectReference Include="..\MtgDeckBuilderServices\MtgDeckBuilderServices.csproj" />
+    <ProjectReference Include="..\Persistence\Persistence.csproj" />
+  </ItemGroup>
+</Project>

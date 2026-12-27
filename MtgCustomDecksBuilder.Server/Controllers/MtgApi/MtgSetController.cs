@@ -1,17 +1,8 @@
+using BObj.Dto;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.SqlClient;
-using Microsoft.EntityFrameworkCore;
-using Newtonsoft.Json;
-using MtgCustomDecksBuilder.Server.Tools;
-using System.Data;
-using System.Data.Common;
-using System.Net.Http.Headers;
-using MtgApiManager.Lib.Service;
-using MtgApiManager.Lib.Core;
-using MtgApiManager.Lib.Model;
-using System.Net;
 using Persistence.Schema;
+using System.Data;
 
 namespace MtgCustomDecksBuilder.Server.Controllers
 {
@@ -30,21 +21,21 @@ namespace MtgCustomDecksBuilder.Server.Controllers
         [HttpPost]
         public async Task<IActionResult> GetMtgSetsByCriteria(MtgSetSearchCriteria criteria)
         {
-            List<MtgSet> resultSet = new List<MtgSet>();
+            List<ScryfallMtgSet> resultSet = new List<ScryfallMtgSet>();
 
 
-            resultSet = _masterContext.MtgSets.Where(x =>
+            resultSet = _masterContext.ScryfallMtgSets.Where(x =>
 
                 (!string.IsNullOrWhiteSpace(criteria.SetName) ? x.Name.Contains(criteria.SetName) : true)
-                && (criteria.FromDate != null ? x.ReleaseDate >= criteria.FromDate : true)
-                && (criteria.ToDate != null ? x.ReleaseDate <= criteria.ToDate : true)
-                && (criteria.PaperOnly == true ? x.OnlineOnly == false : true)
-                && (!string.IsNullOrWhiteSpace(criteria.SetType) ? x.Type.Contains(criteria.SetType) : true)
-                && (criteria.SetFromDate != null ? x.ReleaseDate >= criteria.SetFromDate : true)
-                && (criteria.SetToDate != null ? x.ReleaseDate <= criteria.SetToDate : true)
+                && (criteria.FromDate != null ? x.ReleasedAt >= criteria.FromDate : true)
+                && (criteria.ToDate != null ? x.ReleasedAt <= criteria.ToDate : true)
+                && (criteria.PaperOnly == true ? x.Digital == false : true)
+                && (!string.IsNullOrWhiteSpace(criteria.SetType) ? x.SetType.Contains(criteria.SetType) : true)
+                && (criteria.SetFromDate != null ? x.ReleasedAt >= criteria.SetFromDate : true)
+                && (criteria.SetToDate != null ? x.ReleasedAt <= criteria.SetToDate : true)
                 ).ToList();
 
-            return Ok(resultSet);
+            return Ok(resultSet.Select(set=> new ScryfallSetDto(set)));
         }
 
         [HttpGet]

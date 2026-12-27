@@ -53,7 +53,27 @@ export class ManaFontPipe implements PipeTransform {
     '{R/P}': '<i class="ms ms-rp ms-cost"></i>',
     '{G/P}': '<i class="ms ms-gp ms-cost"></i>',
     '{HW}': '<i class="ms ms-hw ms-cost"></i>',
-    '{HR}': '<i class="ms ms-hr ms-cost"></i>'
+    '{HR}': '<i class="ms ms-hr ms-cost"></i>',
+    '{W/U/P}': '<i class="ms ms-wup ms-cost"></i>',
+    '{W/B/P}': '<i class="ms ms-wbp ms-cost"></i>',
+    '{U/B/P}': '<i class="ms ms-ubp ms-cost"></i>',
+    '{U/R/P}': '<i class="ms ms-urp ms-cost"></i>',
+    '{B/R/P}': '<i class="ms ms-brp ms-cost"></i>',
+    '{B/G/P}': '<i class="ms ms-bgp ms-cost"></i>',
+    '{R/G/P}': '<i class="ms ms-rgp ms-cost"></i>',
+    '{R/W/P}': '<i class="ms ms-rwp ms-cost"></i>',
+    '{G/W/P}': '<i class="ms ms-gwp ms-cost"></i>',
+    '{G/U/P}': '<i class="ms ms-gup ms-cost"></i>',
+    '{E}': '<i class="ms ms-e ms-cost"></i>',
+    '{T}': '<i class="ms ms-tap ms-cost"></i>',
+    '{Q}': '<i class="ms ms-untap ms-cost"></i>',
+    '{C/P}': '<i class="ms ms-cp ms-cost"></i>',
+    '{CHAOS}': '<i class="ms ms-chaos ms-cost"></i>',
+    '{A}': '<i class="ms ms-a ms-cost"></i>',
+    '{∞}': '<i class="ms ms-infinity ms-cost"></i>',
+    '{PW}': '<i class="ms ms-pw ms-cost"></i>',
+    '{PLANESWALK}': '<i class="ms ms-planeswalk ms-cost"></i>',
+    '{1/2}': '<i class="ms ms-half ms-cost"></i>'
   };
 
   transform(value: string): string {
