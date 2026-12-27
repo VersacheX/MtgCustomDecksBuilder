@@ -76,7 +76,7 @@ namespace MtgDeckBuilderServices
 
                         using var decompressed = await GetDecompressedCardResponseStreamAsync(bulkDataResponse.Content);
                         using var reader = new StreamReader(decompressed);
-                        using var writer = new StreamWriter(_bulkDataFilePath, false, Encoding.UTF8);
+                        using var writer = new StreamWriter(_bulkDataFilePath, false, new UTF8Encoding(false));
                         char[] buffer = new char[81920];
                         int read;
                         while ((read = await reader.ReadAsync(buffer, 0, buffer.Length)) > 0)
