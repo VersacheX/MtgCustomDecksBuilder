@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace MtgCustomDecksBuilder.Server.Schema.ApplicationDbContext.Migrations
 {
+    [Microsoft.EntityFrameworkCore.Infrastructure.DbContext(typeof(MtgDeckBuilderIdentityContext))]
     [Migration("20250906032400_CreateIdentitySchema")]
     public partial class CreateIdentitySchema : Migration
     {
